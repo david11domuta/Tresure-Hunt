@@ -46,7 +46,7 @@ Teams that register **after** the assignment get their symbols and codes individ
 
 ## How the game works
 
-- **Teams:** one phone registers the team (name + 4–6 members) and gets a 6-character code. Other phones join with the code.
+- **Teams:** one phone registers the team (name + 4–10 members) and gets a 6-character code. Other phones join with the code.
 - **Zones** open in order: Biserica → Bulevard + Parc → Cetate. Organizers open them **for all teams at once** from Admin → Echipe. If *automatic unlocking* is on (Settings → General), a team also moves on by itself once it has submitted all 5 tasks of its current zone.
 - **Task pages** show the brief: headline, intro, and "📋 Regulile jocului" (texts in `src/data/zones.js`).
 - **Removed task:** "Video reclamă" was dropped. Any old submissions or files for it stay in Firestore/Storage untouched, but the app ignores them (not shown, not scored).

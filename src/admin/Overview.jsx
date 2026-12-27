@@ -53,7 +53,7 @@ export default function Overview() {
                     const done = z.tasks.filter((task) => isDone(subs[task.id])).length;
                     return (
                       <td key={z.id} className={unlocked[i] ? '' : 'muted'}>
-                        {unlocked[i] ? `${done}/5` : '🔒'}
+                        {unlocked[i] ? `${done}/${z.tasks.length}` : '🔒'}
                       </td>
                     );
                   })}

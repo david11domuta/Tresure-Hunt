@@ -88,7 +88,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 40
         && request.resource.data.members is list
         && request.resource.data.members.size() >= 4
-        && request.resource.data.members.size() <= 6
+        && request.resource.data.members.size() <= 10
         && request.resource.data.memberUids == [request.auth.uid]
         && request.resource.data.unlockedZone == 0
         && request.resource.data.symbols == []
@@ -188,6 +188,15 @@ service cloud.firestore {
         );
         allow delete: if isAdmin();
       }
+
+      match /trail/{cell} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create, update: if isMember(teamId) && request.resource.data.keys().hasOnly(['lat', 'lng']);
+        allow delete: if isAdmin();
+      }
+
+
+
     }
 
     // Collection-group reads for the admin dashboard
@@ -199,3 +208,6 @@ service cloud.firestore {
     }
   }
 }
+
+
+

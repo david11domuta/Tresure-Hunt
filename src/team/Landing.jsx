@@ -5,7 +5,7 @@ import { errorMessage } from '../lib/utils.js';
 import { ALL_TASKS } from '../data/zones.js';
 
 const MIN = 4;
-const MAX = 6;
+const MAX = 10;
 
 export default function Landing() {
   const { config } = useTeam();

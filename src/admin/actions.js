@@ -42,7 +42,7 @@ export async function updateTeam(teamId, data) {
 
 export async function deleteTeam(teamId) {
   const batch = writeBatch(db);
-  for (const sub of ['submissions', 'checks', 'qr']) {
+  for (const sub of ['submissions', 'checks', 'qr','trail']) {
     const qs = await getDocs(collection(db, 'teams', teamId, sub));
     qs.forEach((d) => batch.delete(d.ref));
   }

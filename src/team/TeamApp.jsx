@@ -85,3 +85,5 @@ function TeamHeader() {
     </header>
   );
 }
+
+<Route path="/harta" element={<MapPage />} />
