@@ -46,7 +46,7 @@ export default function Leaderboard() {
           🖥 Mod ecran mare
         </button>
       </div>
-      <p className="muted small">Se adună doar punctele probelor validate.</p>
+      <p className="muted small">Punctele probelor validate, plus punctele pentru fiecare țintă scanată.</p>
       {table}
     </div>
   );

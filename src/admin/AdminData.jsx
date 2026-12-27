@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { collection, collectionGroup, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase.js';
-import { ALL_TASKS, TASKS_BY_ID, isDone } from '../data/zones.js';
+import { ALL_TASKS, QR_COUNT, TARGET_POINTS, TASKS_BY_ID, isDone } from '../data/zones.js';
 
 const Ctx = createContext(null);
 export const useAdminData = () => useContext(Ctx);
@@ -55,9 +55,9 @@ export function AdminDataProvider({ children }) {
         const subs = byTeam[t.id] || {};
         const done = ALL_TASKS.filter((task) => isDone(subs[task.id])).length;
         const approved = Object.values(subs).filter((s) => s.status === 'approved').length;
-        const points = Object.values(subs).reduce((sum, s) => sum + (s.status === 'approved' ? Number(s.points) || 0 : 0), 0);
+        const qr = new Set(qrScans.filter((q) => q.teamId === t.id && q.index <= QR_COUNT).map((q) => q.index)).size;
+        const points = qr * TARGET_POINTS + Object.values(subs).reduce((sum, s) => sum + (s.status === 'approved' ? Number(s.points) || 0 : 0), 0);
         const pending = Object.values(subs).filter((s) => s.status === 'submitted').length;
-        const qr = new Set(qrScans.filter((q) => q.teamId === t.id).map((q) => q.index)).size;
         return [t.id, { done, approved, points, pending, qr, subs }];
       })
     );

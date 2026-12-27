@@ -3,14 +3,14 @@ import { useTeam } from './TeamContext.jsx';
 import { TASKS_BY_ID, ZONES, teamZoneOrder } from '../data/zones.js';
 import { Notice, StatusChip } from '../components/ui.jsx';
 import UploadTask from './tasks/UploadTask.jsx';
-import MemoryTask from './tasks/MemoryTask.jsx';
+import QuotesTask from './tasks/QuotesTask.jsx';
 import CipherTask from './tasks/CipherTask.jsx';
 import AlarmTask from './tasks/AlarmTask.jsx';
 import QrTask from './tasks/QrTask.jsx';
 
 const COMPONENTS = {
   upload: UploadTask,
-  memory: MemoryTask,
+  quotes: QuotesTask,
   cipher: CipherTask,
   alarm: AlarmTask,
   qr: QrTask,

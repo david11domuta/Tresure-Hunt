@@ -7,7 +7,7 @@ import SubmissionReview from './SubmissionReview.jsx';
 import { deleteTeam, releaseMember, updateTeam } from './actions.js';
 import ZoneOrderSelect from './ZoneOrderSelect.jsx';
 import TargetOrderSelect from './TargetOrderSelect.jsx';
-import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
+import { CIPHER_WORDS_PER_TEAM, ROLES, ZONES, zoneUnlockState } from '../data/zones.js';
 import { Notice } from '../components/ui.jsx';
 import { errorMessage } from '../lib/utils.js';
 
@@ -31,7 +31,6 @@ export default function TeamDetail() {
   const subs = byTeam[team.id] || {};
   const s = stats[team.id];
   const unlocked = zoneUnlockState(team, subs, config);
-  const symbolPool = secret.symbols || [];
   const cipherPool = secret.cipherWords || [];
 
   const run = (fn) => fn().catch((err) => setError(errorMessage(err)));
@@ -92,24 +91,6 @@ export default function TeamDetail() {
             </button>
           )}
         </div>
-
-        <AssignmentSelects
-          label={`Simboluri pentru „Memorie fotografică” (${SYMBOLS_PER_TEAM})`}
-          count={SYMBOLS_PER_TEAM}
-          options={symbolPool.map((p) => ({ value: p.key, label: p.video ? `Video ${p.video} · ${p.name}` : p.name }))}
-          values={teamSymbols(team).map((x) => x.key)}
-          emptyHint="Adăugați întâi lista de simboluri în Setări."
-          onChange={(keys) =>
-            run(() =>
-              updateTeam(team.id, {
-                symbols: keys
-                  .map((k) => symbolPool.find((p) => p.key === k))
-                  .filter(Boolean)
-                  .map((p) => ({ key: p.key, name: p.name, video: p.video || null })),
-              })
-            )
-          }
-        />
 
         <AssignmentSelects
           label={`Coduri pentru „Cod numeric” (${CIPHER_WORDS_PER_TEAM})`}

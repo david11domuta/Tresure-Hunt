@@ -5,13 +5,13 @@ import { db } from '../firebase.js';
 import { useAdminData } from './AdminData.jsx';
 import { createFogMap } from '../components/fogMap.js';
 import { Notice } from '../components/ui.jsx';
-import { TARGETS, TARGET_RADIUS_M } from '../data/map.js';
+import { TARGETS, TARGET_RADIUS_M, visibleTargets } from '../data/map.js';
 import { errorMessage, formatTime, toMillis } from '../lib/utils.js';
 
 const withTeam = (qs) => qs.docs.map((d) => ({ teamId: d.ref.parent.parent.id, id: d.id, ...d.data() }));
 
 export default function MapAdmin() {
-  const { teams } = useAdminData();
+  const { teams, qrScans } = useAdminData();
   const ref = useRef(null);
   const view = useRef(null);
   const layer = useRef(null);
@@ -68,8 +68,10 @@ export default function MapAdmin() {
 
   useEffect(() => {
     view.current.setFog(fog);
+    const team = teams.find((t) => t.id === teamId);
+    view.current.setTargets(team ? visibleTargets(team, qrScans.filter((q) => q.teamId === teamId)) : TARGETS);
     view.current.setPoints(trail.filter((p) => p.teamId === teamId));
-  }, [fog, trail, teamId]);
+  }, [fog, trail, teamId, teams, qrScans]);
 
   useEffect(() => {
     layer.current.clearLayers();
@@ -102,6 +104,16 @@ export default function MapAdmin() {
         <label className="check">
           <input type="checkbox" checked={fog} onChange={(e) => setFog(e.target.checked)} /> Arată ceața ca la jucători
         </label>
+      </div>
+      <div className="row gap wrap">
+        {TARGETS.map((t, i) => (
+          <button key={i} type="button" className="btn btn-secondary btn-sm" onClick={() => view.current.map.setView([t.lat, t.lng], 18)}>
+            📍 Ținta {i + 1}
+          </button>
+        ))}
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => view.current.map.fitBounds(TARGETS.map((t) => [t.lat, t.lng]))}>
+          Toate
+        </button>
       </div>
       {error && <Notice tone="bad">{error}</Notice>}
       <div ref={ref} style={{ height: '70vh', zIndex: 0 }} />

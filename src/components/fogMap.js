@@ -16,6 +16,7 @@ export function createFogMap(element) {
   fog.style.cssText = 'position:absolute;left:0;top:0;z-index:450;pointer-events:none';
   map.createPane('sus').style.zIndex = 460;
   let points = [];
+  let targets = TARGETS;
   let visible = true;
 
   function draw() {
@@ -42,7 +43,7 @@ export function createFogMap(element) {
       ctx.fill();
     };
 
-    TARGETS.forEach((t) => hole(t, TARGET_LIGHT_M, 1 - (1 - TARGET_VISIBLE) / FOG)); // ținte: luminate slab
+    targets.forEach((t) => hole(t, TARGET_LIGHT_M, 1 - (1 - TARGET_VISIBLE) / FOG)); // ținte: luminate slab
     points.forEach((p) => hole(p, REVEAL_M, 1)); // parcurs: descoperit
   }
 
@@ -53,6 +54,10 @@ export function createFogMap(element) {
     map,
     setPoints(value) {
       points = value;
+      draw();
+    },
+    setTargets(value) {
+      targets = value;
       draw();
     },
     setFog(value) {

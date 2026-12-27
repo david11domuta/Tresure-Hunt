@@ -8,7 +8,9 @@
 //   alarm   – "Dezarmează alarma": emergency-style alarm, disarmed with a 4-digit code
 //   qr      – "Coduri QR": 5 hidden QR codes, progress bar + hints
 
-export const QR_COUNT = 5;
+// Câte un cod QR la fiecare țintă din map.js (codul #n = ținta n).
+export const QR_COUNT = 4;
+export const TARGET_POINTS = 10; // puncte pentru fiecare țintă scanată
 export const SYMBOLS_PER_TEAM = 5;
 export const CIPHER_WORDS_PER_TEAM = 5;
 export const MEMORY_VIDEO_COUNT = 5;
@@ -66,20 +68,19 @@ export const ZONES = [
     tasks: [
       {
         id: 'memorie',
-        type: 'memory',
-        icon: '🧠',
-        title: 'Memorie fotografică',
+        type: 'quotes',
+        icon: '👂',
+        title: 'Ce ai auzit?',
         location: 'Subsol',
-        headline: 'Cât de bine poți observa și reține detaliile?',
-        intro:
-          'Vei urmări 5 videoclipuri, fiecare având o durată de 10 de secunde. În fiecare videoclip vor apărea diferite obiecte, pe care trebuie să le observi și să le memorezi cât mai bine.',
+        headline: 'Recunoști cuvintele adevărate?',
+        intro: 'Unele citate sunt din Biblie, dar puțin schimbate. Scrieți varianta corectă.',
         rules: [
-          'Privește cu atenție fiecare videoclip de 10 de secunde. Vei viziona setul de 5 videoclipuri de 2 ori.',
-          'Încearcă să reții cât mai multe obiecte care apar pe ecran.',
-          'După terminarea fiecărui videoclip, notează pe telefon numarul de simboluri cerute.',
-          'Nu ai voie să oprești, să derulezi sau să revezi videoclipurile.',
+          'Citiți cu atenție fiecare citat.',
+          'Scrieți sub el varianta corectă.',
+          'Dacă citatul este deja corect, scrieți-l la fel.',
+          'Dacă nu este din Biblie, scrieți „nu e din Biblie”.',
         ],
-        output: 'Numărul de apariții pentru fiecare simbol cerut',
+        output: 'Varianta corectă pentru fiecare citat',
       },
       {
         id: 'comic',
@@ -158,40 +159,38 @@ export const ZONES = [
         type: 'upload',
         icon: '🔤',
         sequential: true,
-        title: 'Find the S N O O Z E',
+        title: 'Găsește ASCULT',
         location: 'Curte',
         headline: 'Cât de atenți sunteți la ce vă înconjoară?',
         intro:
-          'Literele cuvântului SNOOZE sunt ascunse peste tot în jurul vostru: pe pereți, pe garduri, printre obiecte. Misiunea voastră este să le găsiți pe toate, una câte una.',
+          'Literele cuvântului ASCULT sunt ascunse peste tot în jurul vostru: pe pereți, pe garduri, printre obiecte. Misiunea voastră este să le găsiți pe toate, una câte una.',
         rules: [
-          'Trebuie să găsiți literele S, N, O, O, Z, E, în această ordine.',
+          'Trebuie să găsiți literele A, S, C, U, L, T, în această ordine.',
           'Fiecare literă trebuie fotografiată acolo unde ați găsit-o: pe un perete, un gard, un obiect etc.',
           'Următoarea literă se deblochează în aplicație abia după ce ați încărcat-o pe cea curentă.',
           'Fiecare literă trebuie să provină din alt loc.',
           'Litera trebuie să fie clar vizibilă în fotografie.',
         ],
         output: '6 fotografii, câte una pentru fiecare literă',
-        slots: ['S', 'N', 'O', 'O', 'Z', 'E'].map((l, i) =>
+        slots: ['A', 'S', 'C', 'U', 'L', 'T'].map((l, i) =>
           photo(`l${i + 1}`, `Litera ${l}`, { letter: l, lockedHint: 'Încărcați întâi litera anterioară.' })
         ),
       },
       {
         id: 'ceasuri',
         type: 'upload',
-        icon: '🕰️',
-        title: 'Vânătoarea de ceasuri',
+        icon: '🔦',
+        title: '4 surse de lumină',
         location: 'Curte',
-        headline: 'Câte ceasuri trec neobservate pe lângă voi în fiecare zi?',
-        intro:
-          'Timpul este peste tot în jurul nostru. Misiunea voastră este să găsiți și să fotografiați 4 ceasuri diferite ascunse prin curte.',
+        headline: 'Câte lumini găsiți în întuneric?',
+        intro: 'Găsiți și fotografiați 4 surse diferite de lumină.',
         rules: [
-          'Găsiți 4 ceasuri diferite ascunse prin curte.',
-          'Fotografiați fiecare ceas astfel încât să fie clar vizibil.',
-          'Fiecare fotografie trebuie să arate un alt ceas.',
+          'Cele 4 surse de lumină trebuie să fie diferite între ele.',
+          'Fotografiați fiecare sursă astfel încât să fie clar vizibilă.',
           'Cele 4 fotografii trebuie încărcate în aplicație pentru validare.',
         ],
-        output: '4 fotografii cu 4 ceasuri diferite',
-        slots: [1, 2, 3, 4].map((n) => photo(`c${n}`, `Ceasul ${n}`)),
+        output: '4 fotografii cu 4 surse diferite de lumină',
+        slots: [1, 2, 3, 4].map((n) => photo(`c${n}`, `Lumina ${n}`)),
       },
     ],
   },
@@ -233,7 +232,7 @@ export const ZONES = [
         rules: [
           'Apăsați butonul de activare doar când sunteți pregătiți.',
           'După activare pornește o alarmă puternică, iar cronometrul începe să curgă.',
-          'Cifrele codului sunt ascunse prin sat. Folosiți indiciul afișat pe ecran.',
+          'Cifrele sunt la ținte: sub fiecare cod QR scrie o cifră și a câta este în cod.',
           'Introduceți codul din 4 cifre pentru a dezarma alarma.',
           'Cu cât dezarmați alarma mai repede, cu atât mai bine.',
         ],
@@ -246,14 +245,14 @@ export const ZONES = [
         title: 'Coduri QR',
         location: 'Sat',
         headline: 'Puteți găsi ce s-a ascuns prin sat?',
-        intro: 'Prin sat sunt ascunse 5 coduri QR. Fiecare cod are un indiciu care vă ajută să îi descoperiți locul.',
+        intro: 'La fiecare dintre cele 4 ținte este un cod QR. Locul îl aflați din indiciile Păstrătorului și de pe harta Navigatorului.',
         rules: [
-          'Citiți indiciile din aplicație: fiecare descrie locul unui cod.',
-          'Când găsiți un cod, scanați-l cu butonul „Scanează cod QR” din aplicație.',
+          'Mergeți la ținta indicată de Păstrător.',
+          'Scanați codul cu butonul „Scanează cod QR” și notați cifra scrisă sub el: e parte din codul alarmei.',
           'Bara de progres arată câte coduri ați găsit.',
           'Nu mutați și nu luați codurile din locul lor, ca să le poată găsi și celelalte echipe.',
         ],
-        output: '5 coduri scanate',
+        output: '4 coduri scanate',
       },
       {
         id: 'obiective',

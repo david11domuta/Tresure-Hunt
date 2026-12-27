@@ -3,12 +3,11 @@ import { Link } from 'react-router-dom';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../firebase.js';
 import { useAdminData } from './AdminData.jsx';
-import { assignCipherCodesToAll, assignSymbolsToAll, regenerateQrCodes, saveConfig, saveSecret } from './actions.js';
+import { assignCipherCodesToAll, regenerateQrCodes, saveConfig, saveSecret } from './actions.js';
 import { Notice } from '../components/ui.jsx';
-import { CIPHER_WORDS_PER_TEAM, MEMORY_CATEGORY_COUNT, MEMORY_VIDEO_COUNT, QR_COUNT, SYMBOLS_PER_TEAM } from '../data/zones.js';
-import { memoryMode } from '../lib/assign.js';
+import { CIPHER_WORDS_PER_TEAM, QR_COUNT } from '../data/zones.js';
 import { TARGETS } from '../data/map.js';
-import { compactAnswer, compressImage, errorMessage, parseCipherList, parseSymbolPool, randomToken } from '../lib/utils.js';
+import { compactAnswer, compressImage, errorMessage, parseCipherList, randomToken } from '../lib/utils.js';
 
 function useSaver() {
   const [state, setState] = useState({ busy: false, msg: '', tone: 'ok' });
@@ -45,16 +44,16 @@ export default function Settings() {
     <div className="stack-lg settings">
       <h1>Setări joc</h1>
       <Notice>
-        Pregătiți înainte de eveniment: simbolurile și codurile numerice (apoi alocați-le echipelor), codul alarmei, codurile QR, poza cu Waldo și pozele
+        Pregătiți înainte de eveniment: citatele, codurile numerice (apoi alocați-le echipelor), codul alarmei, codurile QR, poza cu Waldo și pozele
         cu obiective. Zonele se deschid din pagina Echipe.
       </Notice>
       <GeneralSettings config={config} />
       <ClueSettings config={config} />
-      <MemorySettings secret={secret} />
+      <QuoteSettings config={config} secret={secret} />
       <CipherSettings secret={secret} />
       <WaldoSettings config={config} />
       <AlarmSettings config={config} secret={secret} />
-      <QrSettings config={config} secret={secret} />
+      <QrSettings secret={secret} />
       <ObjectiveSettings config={config} />
     </div>
   );
@@ -110,70 +109,30 @@ function ClueSettings({ config }) {
   );
 }
 
-function MemorySettings({ secret }) {
-  const { teams } = useAdminData();
-  const initial = (secret.symbols || []).map((s) => `${s.video ? `${s.video}: ` : ''}${s.name} = ${s.count}`).join('\n');
-  const [text, setText] = useState(initial);
+function QuoteSettings({ config, secret }) {
+  const [text, setText] = useState(() => (config.quotes || []).map((q, i) => `${q} | ${secret.quoteAnswers?.[i] || ''}`).join('\n'));
   const [state, run] = useSaver();
-  const [assignState, runAssign] = useSaver();
-
-  const parsed = parseSymbolPool(text);
-  const invalid = parsed.filter((p) => p.count == null);
-  const mode = memoryMode(parsed);
-  const badVideo = parsed.filter((p) => p.video != null && (p.video < 1 || p.video > MEMORY_VIDEO_COUNT));
-  const partialVideos = mode === 'random' && parsed.some((p) => p.video != null);
-  const dupes = parsed.filter((p, i) => parsed.findIndex((q) => q.key === p.key) !== i);
-  const modeText = {
-    mixed: `mod: câte un simbol din fiecare categorie (videoclipurile 1–${MEMORY_CATEGORY_COUNT}) + unul din videoclipul ${MEMORY_VIDEO_COUNT}`,
-    extra: `mod: câte un simbol din fiecare categorie (videoclipurile 1–${MEMORY_CATEGORY_COUNT}) + încă unul dintr-o categorie`,
-    random: `mod: ${SYMBOLS_PER_TEAM} simboluri oarecare`,
-  }[mode];
+  const rows = text
+    .split('\n')
+    .map((line) => line.split('|').map((x) => x.trim()))
+    .filter(([shown]) => shown);
+  const missing = rows.filter(([, correct]) => !correct).length;
 
   return (
     <section className="card stack">
-      <h2 className="card-title">Memorie fotografică: simboluri</h2>
+      <h2 className="card-title">Ce ai auzit: citate</h2>
       <p className="muted small">
-        Câte un simbol pe linie: videoclipul, simbolul și numărul corect de apariții în acel videoclip (<code>1: pisică = 3</code>). Videoclipurile 1–
-        {MEMORY_CATEGORY_COUNT} au câte o categorie de obiecte, iar videoclipul {MEMORY_VIDEO_COUNT} le amestecă pe toate (<code>{MEMORY_VIDEO_COUNT}: pisică = 2</code>
-        ). Fiecare echipă primește câte un simbol din fiecare categorie și un al {SYMBOLS_PER_TEAM}-lea din videoclipul {MEMORY_VIDEO_COUNT}, diferit de
-        celelalte. Fără simboluri pentru videoclipul {MEMORY_VIDEO_COUNT}, al {SYMBOLS_PER_TEAM}-lea este încă un simbol dintr-una din categorii.
+        Câte un citat pe linie: <code>citatul arătat | varianta corectă</code>. Echipele văd doar partea din stânga.
       </p>
-      <textarea
-        rows={10}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={'1: pisică = 3\n1: câine = 2\n2: ciocan = 4\n3: banană = 2\n4: minge = 1\n5: pisică = 2\n5: ciocan = 1\n...'}
-      />
-      {invalid.length > 0 && <Notice tone="warn">Linii fără număr de apariții: {invalid.map((i) => i.name).join(', ')}</Notice>}
-      {dupes.length > 0 && <Notice tone="warn">Simboluri duplicate: {dupes.map((d) => d.name).join(', ')}</Notice>}
-      {badVideo.length > 0 && (
-        <Notice tone="warn">
-          Videoclip inexistent (1–{MEMORY_VIDEO_COUNT}): {badVideo.map((p) => `${p.video}: ${p.name}`).join(', ')}
-        </Notice>
-      )}
-      {partialVideos && (
-        <Notice tone="warn">
-          Lipsesc simboluri pentru unele din videoclipurile 1–{MEMORY_CATEGORY_COUNT}, așa că simbolurile se aleg la întâmplare din toată lista.
-        </Notice>
-      )}
-      <p className="small muted">
-        {parsed.length} simboluri · {modeText}
-      </p>
+      <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+      {missing > 0 && <Notice tone="warn">{missing} linii nu au varianta corectă după „|”.</Notice>}
       <SaveRow
         state={state}
         onClick={() =>
-          run(() => saveSecret({ symbols: parsed.filter((p) => p.count != null).map(({ key, name, video, count }) => ({ key, name, video, count })) }))
-        }
-      />
-      <hr />
-      <p className="small">
-        Alocare automată pentru toate cele <b>{teams.length}</b> echipe (suprascrie alocările existente). Alocarea se poate ajusta per echipă.
-      </p>
-      <SaveRow
-        state={assignState}
-        label="Alocă simbolurile echipelor"
-        onClick={() =>
-          confirm('Suprascrieți simbolurile tuturor echipelor?') && runAssign(() => assignSymbolsToAll(teams, secret.symbols || []), 'Simboluri alocate ✓')
+          run(async () => {
+            await saveSecret({ quoteAnswers: rows.map(([, correct]) => correct || '') });
+            await saveConfig({ quotes: rows.map(([shown]) => shown) });
+          })
         }
       />
     </section>
@@ -309,22 +268,13 @@ function AlarmSettings({ config, secret }) {
   );
 }
 
-function QrSettings({ config, secret }) {
-  const [hints, setHints] = useState(() => Array.from({ length: QR_COUNT }, (_, i) => config.qrHints?.[i] || ''));
-  const [state, run] = useSaver();
+function QrSettings({ secret }) {
   const [genState, runGen] = useSaver();
   const hasCodes = (secret.qrTokens || []).length > 0;
   return (
     <section className="card stack">
       <h2 className="card-title">Coduri QR</h2>
-      {hints.map((h, i) => (
-        <label key={i} className="field">
-          <span>Indiciu cod #{i + 1}</span>
-          <input value={h} onChange={(e) => setHints(hints.map((x, j) => (j === i ? e.target.value : x)))} />
-        </label>
-      ))}
-      <SaveRow state={state} label="Salvează indiciile" onClick={() => run(() => saveConfig({ qrHints: hints }))} />
-      <hr />
+      <p className="muted small">Câte un cod pentru fiecare țintă. Indiciile sunt cele de la „Indicii pentru Păstrător”.</p>
       <div className="row gap wrap">
         <SaveRow
           state={genState}

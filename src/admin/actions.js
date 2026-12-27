@@ -1,6 +1,6 @@
 import { collection, doc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
-import { spreadPick, symbolAssignments } from '../lib/assign.js';
+import { spreadPick } from '../lib/assign.js';
 import { CIPHER_WORDS_PER_TEAM } from '../data/zones.js';
 
 const subRef = (teamId, taskId) => doc(db, 'teams', teamId, 'submissions', taskId);
@@ -56,13 +56,6 @@ export async function deleteTeam(teamId) {
     qs.forEach((d) => batch.delete(d.ref));
   }
   batch.delete(doc(db, 'teams', teamId));
-  await batch.commit();
-}
-
-export async function assignSymbolsToAll(teams, pool) {
-  const picks = symbolAssignments(teams.length, pool);
-  const batch = writeBatch(db);
-  teams.forEach((t, i) => batch.update(doc(db, 'teams', t.id), { symbols: picks[i] }));
   await batch.commit();
 }
 

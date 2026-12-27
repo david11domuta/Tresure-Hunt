@@ -8,6 +8,7 @@ import { startAlarm, stopAlarm } from '../../lib/alarmSound.js';
 import { errorMessage, formatDuration, toMillis } from '../../lib/utils.js';
 
 const SNOOZE_SEC = 30;
+const WRONG_WAIT_SEC = 30; // pauză după un cod greșit, ca să nu poată fi ghicit
 
 export default function AlarmTask({ task, sub, locked }) {
   const { teamId, config } = useTeam();
@@ -97,6 +98,7 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
   const [busy, setBusy] = useState(false);
   const [snoozeUntil, setSnoozeUntil] = useState(0);
   const [error, setError] = useState('');
+  const [waitUntil, setWaitUntil] = useState(0);
   const subRef = useRef(sub);
   subRef.current = sub;
 
@@ -122,7 +124,7 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
   }
 
   async function trySubmit() {
-    if (code.length !== 4 || busy) return;
+    if (code.length !== 4 || busy || waitUntil > now) return;
     setBusy(true);
     setError('');
     try {
@@ -145,6 +147,7 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
         setShake(true);
         setTimeout(() => setShake(false), 500);
         setError('Cod greșit!');
+        setWaitUntil(Date.now() + WRONG_WAIT_SEC * 1000);
         saveSubmission(teamId, task.id, subRef.current, { answers: { attempts: increment(1), lastWrong: code } }).catch(() => {});
       } else {
         setError(errorMessage(err));
@@ -165,7 +168,7 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
       <div className="alarm-head">
         <div className="alarm-kicker">⚠️ ALERTĂ EXTREMĂ · TREASURE HUNT BETEL</div>
         <h2>Alarma de lene a fost declanșată!</h2>
-        <p>Introduceți codul de dezarmare din 4 cifre. Cifrele sunt ascunse prin sat.</p>
+        <p>Introduceți codul de dezarmare din 4 cifre. Cifrele sunt sub codurile QR de la ținte.</p>
         {hint && <p className="alarm-hint">💡 {hint}</p>}
       </div>
       <div className="alarm-timer">{formatDuration((now - startMs) / 1000)}</div>
@@ -187,8 +190,8 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
           ⌫
         </button>
         <button onClick={() => press('0')}>0</button>
-        <button className="keypad-ok" disabled={code.length !== 4 || busy} onClick={trySubmit}>
-          OK
+        <button className="keypad-ok" disabled={code.length !== 4 || busy || waitUntil > now} onClick={trySubmit}>
+          {waitUntil > now ? Math.ceil((waitUntil - now) / 1000) : 'OK'}
         </button>
       </div>
       <div className="alarm-actions">

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MediaPreview, Notice, StatusChip } from '../components/ui.jsx';
-import { QR_COUNT, TASKS_BY_ID, ZONES, teamSymbols } from '../data/zones.js';
-import { errorMessage, formatDuration, formatTime } from '../lib/utils.js';
+import { QR_COUNT, TASKS_BY_ID, ZONES } from '../data/zones.js';
+import { compactAnswer, errorMessage, formatDuration, formatTime } from '../lib/utils.js';
 import { useAdminData } from './AdminData.jsx';
 import { resetSubmission, reviewSubmission } from './actions.js';
 
@@ -11,7 +11,7 @@ const DEFAULT_POINTS = 10;
 /** Card showing one team's work on one task, with review controls. */
 export default function SubmissionReview({ team, taskId, sub, showTeam = false }) {
   const task = TASKS_BY_ID[taskId];
-  const { secret, qrScans } = useAdminData();
+  const { secret, config, qrScans } = useAdminData();
   const [points, setPoints] = useState(sub?.points ?? '');
   const [feedback, setFeedback] = useState(sub?.feedback ?? '');
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export default function SubmissionReview({ team, taskId, sub, showTeam = false }
             Actualizat {formatTime(sub.updatedAt)}
             {sub.submittedAt ? ` · trimis ${formatTime(sub.submittedAt)}` : ''}
           </p>
-          <Details task={task} sub={sub} team={team} secret={secret} qrScans={qrScans} />
+          <Details task={task} sub={sub} team={team} secret={secret} config={config} qrScans={qrScans} />
 
           <div className="review-controls">
             <label className="field inline">
@@ -105,7 +105,7 @@ export default function SubmissionReview({ team, taskId, sub, showTeam = false }
   );
 }
 
-function Details({ task, sub, team, secret, qrScans }) {
+function Details({ task, sub, team, secret, config, qrScans }) {
   const a = sub.answers || {};
 
   if (task.type === 'upload') {
@@ -143,36 +143,24 @@ function Details({ task, sub, team, secret, qrScans }) {
     );
   }
 
-  if (task.type === 'memory') {
-    const correct = memoryCorrect(secret);
-    const counts = a.counts || {};
+  if (task.type === 'quotes') {
     return (
       <table className="table">
         <thead>
           <tr>
-            <th>Simbol</th>
-            <th>Răspuns</th>
+            <th>Citat arătat</th>
+            <th>Răspuns echipă</th>
             <th>Corect</th>
-            <th />
           </tr>
         </thead>
         <tbody>
-          {teamSymbols(team).map((sym) => {
-            const given = counts[sym.key];
-            const right = correct[sym.key];
-            const diff = given != null && right != null ? Number(given) - Number(right) : null;
-            return (
-              <tr key={sym.key}>
-                <td>
-                  {sym.video ? <span className="muted">Video {sym.video} · </span> : null}
-                  {sym.name}
-                </td>
-                <td>{given ?? '–'}</td>
-                <td>{right ?? '?'}</td>
-                <td>{diff == null ? '' : diff === 0 ? '✅' : `❌ ${diff > 0 ? '+' : ''}${diff}`}</td>
-              </tr>
-            );
-          })}
+          {(config.quotes || []).map((quote, i) => (
+            <tr key={i}>
+              <td>{quote}</td>
+              <td>{a.texts?.[i] || '–'}</td>
+              <td>{secret.quoteAnswers?.[i] || '?'}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     );
@@ -240,20 +228,12 @@ function Details({ task, sub, team, secret, qrScans }) {
   return null;
 }
 
-/** Correct counts keyed like the team's symbols. */
-function memoryCorrect(secret) {
-  return Object.fromEntries((secret.symbols || []).map((x) => [x.key || x.name, x.count]));
-}
-
 /** Automatic point suggestion for tasks with checkable answers. */
 function suggestPoints(task, sub, team, secret, qrScans) {
   if (!sub) return null;
   const a = sub.answers || {};
-  if (task.type === 'memory') {
-    const correct = memoryCorrect(secret);
-    const symbols = teamSymbols(team);
-    if (!symbols.length) return null;
-    return symbols.filter((x) => a.counts?.[x.key] != null && Number(a.counts[x.key]) === Number(correct[x.key])).length * 2;
+  if (task.type === 'quotes') {
+    return (secret.quoteAnswers || []).filter((c, i) => compactAnswer(a.texts?.[i] || '') === compactAnswer(c)).length * 2;
   }
   if (task.type === 'cipher') {
     return (team.cipherCodes || []).filter((c) => a.words?.[c.key]?.correct).length * 2;

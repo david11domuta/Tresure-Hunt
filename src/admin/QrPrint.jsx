@@ -5,7 +5,7 @@ import { useAdminData } from './AdminData.jsx';
 import { APP_URL } from '../firebase.js';
 
 export default function QrPrint() {
-  const { secret, config } = useAdminData();
+  const { secret } = useAdminData();
   const tokens = secret.qrTokens || [];
   const [images, setImages] = useState({});
 
@@ -30,13 +30,19 @@ export default function QrPrint() {
         </button>
       </div>
       {tokens.length === 0 && <p className="muted">Generați întâi codurile din Setări.</p>}
+      {!secret.alarmCode && <p className="text-bad no-print">Salvați întâi codul alarmei în Setări, ca cifrele să apară pe foi.</p>}
+      <p className="muted small no-print">Foaia „Cod #n” se pune la ținta n. Dacă schimbați codul alarmei, printați din nou.</p>
       <div className="qr-print-grid">
         {tokens.map((t) => (
           <div key={t.token} className="qr-print">
             <div className="qr-print-title">TREASURE HUNT BETEL</div>
             {images[t.index] && <img src={images[t.index]} alt={`QR ${t.index}`} />}
             <div className="qr-print-num">Cod #{t.index}</div>
-            <div className="qr-print-hint no-print">{config.qrHints?.[t.index - 1]}</div>
+            {secret.alarmCode?.[t.index - 1] && (
+              <div className="qr-print-num">
+                Cifra {t.index} din 4: {secret.alarmCode[t.index - 1]}
+              </div>
+            )}
             <div className="qr-print-sub">Scanați din aplicația jocului</div>
           </div>
         ))}

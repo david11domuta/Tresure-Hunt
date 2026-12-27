@@ -8,11 +8,10 @@ import { errorMessage } from '../../lib/utils.js';
 import QrScanner from './QrScanner.jsx';
 
 export default function QrTask({ task, sub, locked }) {
-  const { teamId, qrScans, config } = useTeam();
+  const { teamId, qrScans } = useTeam();
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState(null);
-  const found = new Set(qrScans.map((s) => s.index));
-  const hints = config.qrHints || [];
+  const found = new Set(qrScans.map((s) => s.index).filter((i) => i <= QR_COUNT));
   const isSubmitted = sub?.status === 'submitted' || sub?.status === 'approved';
 
   const onResult = useCallback(
@@ -47,8 +46,8 @@ export default function QrTask({ task, sub, locked }) {
           <div key={n} className={`card hint ${found.has(n) ? 'hint-found' : ''}`}>
             <div className="hint-num">{found.has(n) ? '✓' : n}</div>
             <div>
-              <b>Codul #{n}</b>
-              <p className="small">{hints[n - 1] || <span className="muted">Indiciul va fi adăugat de organizatori.</span>}</p>
+              <b>Ținta {n}</b>
+              <p className="small muted">{found.has(n) ? 'Scanată. Ați notat cifra?' : 'Încă nescanată.'}</p>
             </div>
           </div>
         ))}

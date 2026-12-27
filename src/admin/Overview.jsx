@@ -48,7 +48,6 @@ export default function Overview() {
                     <Link to={`/admin/echipa/${t.id}`}>
                       <b>{t.name}</b>
                     </Link>
-                    {!(t.symbols || []).length && <div className="chip chip-warn">fără simboluri</div>}
                     {!(t.cipherCodes || []).length && <div className="chip chip-warn">fără coduri</div>}
                   </td>
                   <td className="mono">{t.id}</td>

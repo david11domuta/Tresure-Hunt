@@ -1,10 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import L from 'leaflet';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase.js';
 import { useTeam } from './TeamContext.jsx';
-import { TARGETS, TARGET_RADIUS_M, teamTargetOrder } from '../data/map.js';
+import { teamTargetOrder } from '../data/map.js';
 import { Notice, StatusChip } from '../components/ui.jsx';
 
 export default function LastZone({ zone }) {
@@ -40,17 +36,12 @@ export default function LastZone({ zone }) {
   );
 }
 
-/** Indiciul următor apare după ce echipa ajunge la ținta curentă. */
+/** Indiciul următor apare după ce Căutătorul scanează codul QR de la ținta curentă. */
 function Clues() {
-  const { team, teamId, config } = useTeam();
-  const [points, setPoints] = useState([]);
-
-  useEffect(() => onSnapshot(collection(db, 'teams', teamId, 'trail'), (qs) => setPoints(qs.docs.map((d) => d.data()))), [teamId]);
-
-  const reached = (t) => points.some((p) => L.latLng(p.lat, p.lng).distanceTo([t.lat, t.lng]) <= TARGET_RADIUS_M);
+  const { team, config, qrScans } = useTeam();
   const order = teamTargetOrder(team);
-  const next = order.findIndex((i) => !reached(TARGETS[i]));
-  const shown = next === -1 ? TARGETS.length : next + 1;
+  const next = order.findIndex((i) => !qrScans.some((s) => s.index === i + 1));
+  const shown = next === -1 ? order.length : next + 1;
 
   return (
     <div className="stack">
