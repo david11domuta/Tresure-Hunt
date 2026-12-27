@@ -2,9 +2,10 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_CENTER, TARGETS } from '../data/map.js';
 
-const TARGET_LIGHT = 0.3; // cât se vede prin ceață la ținte (0 = nimic, 1 = tot)
+const FOG = 0.9; // opacitatea ceții
+const TARGET_VISIBLE = 0.3; // cât se vede din hartă la ținte (0 = nimic, 1 = tot)
 const TARGET_LIGHT_M = 60; // raza zonei luminate, în metri
-const REVEAL_M = 70; // raza descoperită în jurul navigatorului, în metri
+const REVEAL_M = 35; // raza descoperită în jurul navigatorului, în metri
 
 /** Harta cu "ceață". setPoints = locurile descoperite, setFog = pornește/oprește ceața. */
 export function createFogMap(element) {
@@ -24,7 +25,7 @@ export function createFogMap(element) {
     L.DomUtil.setPosition(fog, map.containerPointToLayerPoint([0, 0]));
     if (!visible) return;
     const ctx = fog.getContext('2d');
-    ctx.fillStyle = 'rgb(8, 9, 25)';
+    ctx.fillStyle = `rgba(8, 9, 25, ${FOG})`;
     ctx.fillRect(0, 0, x, y);
     ctx.globalCompositeOperation = 'destination-out';
     const pxPerM = 100 / map.distance(map.containerPointToLatLng([0, 0]), map.containerPointToLatLng([100, 0]));
@@ -41,7 +42,7 @@ export function createFogMap(element) {
       ctx.fill();
     };
 
-    TARGETS.forEach((t) => hole(t, TARGET_LIGHT_M, TARGET_LIGHT)); // ținte: luminate slab
+    TARGETS.forEach((t) => hole(t, TARGET_LIGHT_M, 1 - (1 - TARGET_VISIBLE) / FOG)); // ținte: luminate slab
     points.forEach((p) => hole(p, REVEAL_M, 1)); // parcurs: descoperit
   }
 

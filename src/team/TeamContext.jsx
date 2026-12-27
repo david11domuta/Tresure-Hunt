@@ -80,11 +80,13 @@ export function TeamProvider({ children }) {
   }, [teamId, user]);
 
   const value = useMemo(() => {
-    const loading = user === undefined || (user && teamId === undefined) || (teamId && (team === undefined || (team && memberIndex === undefined)));
+    const loading = user === undefined || (user && teamId === undefined) || (teamId && (team === undefined || (team && (team.id !== teamId || memberIndex === undefined))));
+    // imediat după deconectare `team` mai ține o clipă echipa veche
+    const current = team && team.id === teamId ? team : null;
     return {
       user,
-      teamId: team ? teamId : null,
-      team: team || null,
+      teamId: current ? teamId : null,
+      team: current,
       submissions,
       qrScans,
       config,

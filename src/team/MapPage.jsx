@@ -20,6 +20,7 @@ function NavigatorMap() {
   const ref = useRef(null);
   const [error, setError] = useState('');
   const [located, setLocated] = useState(false);
+  const [accuracy, setAccuracy] = useState(null);
   const mapRef = useRef(null);
   const myPos = useRef(null);
   const follow = useRef(true); // harta urmărește omul până când o trage cu degetul
@@ -42,12 +43,13 @@ function NavigatorMap() {
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         setError('');
-        if (coords.accuracy > 40) return; // semnal prea imprecis
+        setAccuracy(Math.round(coords.accuracy));
         const { latitude: lat, longitude: lng } = coords;
         me.setLatLng([lat, lng]).addTo(view.map);
         myPos.current = [lat, lng];
         setLocated(true);
         if (follow.current) view.map.panTo([lat, lng]);
+        if (coords.accuracy > 40) return; // semnal prea imprecis: arătăm punctul, dar nu descoperim harta
         const id = `${lat.toFixed(4)}_${lng.toFixed(4)}`;
         setDoc(doc(db, 'teams', teamId, 'trail', id), { lat, lng }).catch(() => {});
         if (Date.now() - lastSent > 5000) {
@@ -55,7 +57,12 @@ function NavigatorMap() {
           setDoc(doc(db, 'teams', teamId, 'positions', auth.currentUser.uid), { lat, lng, name, updatedAt: serverTimestamp() }).catch(() => {});
         }
       },
-      () => setError('Activează locația pentru această pagină.'),
+      (e) =>
+        setError(
+          e.code === 1
+            ? 'Accesul la locație este blocat. Permite locația pentru acest site din setările browserului, apoi reîncarcă pagina.'
+            : 'Nu găsesc semnal GPS. Verifică dacă locația telefonului este pornită și ieși sub cerul liber.'
+        ),
       { enableHighAccuracy: true }
     );
 
@@ -77,6 +84,8 @@ function NavigatorMap() {
     <div className="stack">
       <Link to={`/zona/${ZONES[ZONES.length - 1].id}`} className="back">← Înapoi</Link>
       {error && <Notice tone="bad">{error}</Notice>}
+      {!error && !located && <Notice>Caut semnalul GPS...</Notice>}
+      {accuracy > 40 && <Notice tone="warn">Semnal GPS slab (±{accuracy} m). Harta se descoperă sub ±40 m.</Notice>}
       <div ref={ref} style={{ height: '70vh', zIndex: 0 }} />
       <button type="button" className="btn btn-primary" disabled={!located} onClick={recenter}>
         📍 Recentrează

@@ -5,11 +5,11 @@ import { saveConfig } from './actions.js';
 import ZoneOrderSelect from './ZoneOrderSelect.jsx';
 import TargetOrderSelect from './TargetOrderSelect.jsx';
 import { Notice } from '../components/ui.jsx';
-import { QR_COUNT, ZONES, isDone, zoneUnlockState } from '../data/zones.js';
+import { QR_COUNT, ROLES, ZONES, isDone, zoneUnlockState } from '../data/zones.js';
 import { errorMessage, toMillis } from '../lib/utils.js';
 
 export default function Overview() {
-  const { teams, stats, byTeam, config } = useAdminData();
+  const { teams, stats, byTeam, claims, config } = useAdminData();
   const sorted = [...teams].sort((a, b) => (toMillis(a.createdAt) || 0) - (toMillis(b.createdAt) || 0));
 
   return (
@@ -26,7 +26,7 @@ export default function Overview() {
             <tr>
               <th>Echipă</th>
               <th>Cod</th>
-              <th>Membri</th>
+              <th>Membri (📱 = are telefon)</th>
               <th>Traseu</th>
               <th>Ținte</th>
               {ZONES.map((z) => (
@@ -52,7 +52,13 @@ export default function Overview() {
                     {!(t.cipherCodes || []).length && <div className="chip chip-warn">fără coduri</div>}
                   </td>
                   <td className="mono">{t.id}</td>
-                  <td className="small">{(t.members || []).length}</td>
+                  <td className="small">
+                    {(t.members || []).map((name, i) => (
+                      <div key={i} style={{ whiteSpace: 'nowrap' }}>
+                        {claims[t.id]?.[i] ? '📱' : '▫️'} {name} · {ROLES[t.roles?.[i]]?.label || 'fără rol'}
+                      </div>
+                    ))}
+                  </td>
                   <td>
                     <ZoneOrderSelect team={t} />
                   </td>

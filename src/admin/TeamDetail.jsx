@@ -7,7 +7,7 @@ import SubmissionReview from './SubmissionReview.jsx';
 import { deleteTeam, releaseMember, updateTeam } from './actions.js';
 import ZoneOrderSelect from './ZoneOrderSelect.jsx';
 import TargetOrderSelect from './TargetOrderSelect.jsx';
-import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, hasRole, teamSymbols, zoneUnlockState } from '../data/zones.js';
+import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
 import { Notice } from '../components/ui.jsx';
 import { errorMessage } from '../lib/utils.js';
 
@@ -134,22 +134,18 @@ export default function TeamDetail() {
           {(team.members || []).map((name, i) => (
             <label key={i} className="field inline">
               <span>{name}</span>
-              {['roles', 'roles2'].map((field, n) => (
-                <select
-                  key={field}
-                  aria-label={`Rolul ${n + 1} pentru ${name}`}
-                  style={{ width: 'auto' }}
-                  value={team[field]?.[i] || ''}
-                  onChange={(e) => run(() => updateTeam(team.id, { [`${field}.${i}`]: e.target.value }))}
-                >
-                  <option value="">{n === 0 ? '–' : '+ al doilea rol'}</option>
-                  {Object.entries(ROLES).map(([id, r]) => (
-                    <option key={id} value={id}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              ))}
+              <select
+                style={{ width: 'auto' }}
+                value={team.roles?.[i] || ''}
+                onChange={(e) => run(() => updateTeam(team.id, { [`roles.${i}`]: e.target.value }))}
+              >
+                <option value="">–</option>
+                {Object.entries(ROLES).map(([id, r]) => (
+                  <option key={id} value={id}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
               {claims[i] ? (
                 <button
                   type="button"
@@ -167,7 +163,7 @@ export default function TeamDetail() {
             </label>
           ))}
           {Object.entries(ROLES)
-            .filter(([id]) => !(team.members || []).some((_, i) => hasRole(team, i, id)))
+            .filter(([id]) => !Object.values(team.roles || {}).includes(id))
             .map(([id, r]) => (
               <p key={id} className="small text-bad">
                 Rol neatribuit: {r.label}

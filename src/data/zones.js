@@ -24,18 +24,11 @@ export const ROLES = {
   fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
 };
 
-/** Un membru poate avea două roluri (roles și roles2). Întoarce ce vede el în sat. */
+/** Ce vede un membru în sat, după rolul lui. */
 export function memberView(team, index) {
-  const list = [...new Set([team?.roles?.[index], team?.roles2?.[index]])].map((id) => ROLES[id]).filter(Boolean);
-  return {
-    labels: list.map((r) => r.label),
-    map: list.some((r) => r.map),
-    clues: list.some((r) => r.clues),
-    tasks: list.flatMap((r) => r.tasks),
-  };
+  const role = ROLES[team?.roles?.[index]];
+  return { label: role?.label, map: !!role?.map, clues: !!role?.clues, tasks: role?.tasks || [] };
 }
-
-export const hasRole = (team, index, id) => team?.roles?.[index] === id || team?.roles2?.[index] === id;
 
 export const COMIC_STORIES = [
   {

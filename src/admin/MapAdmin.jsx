@@ -6,7 +6,6 @@ import { useAdminData } from './AdminData.jsx';
 import { createFogMap } from '../components/fogMap.js';
 import { Notice } from '../components/ui.jsx';
 import { TARGETS, TARGET_RADIUS_M } from '../data/map.js';
-import { hasRole } from '../data/zones.js';
 import { errorMessage, formatTime, toMillis } from '../lib/utils.js';
 
 const withTeam = (qs) => qs.docs.map((d) => ({ teamId: d.ref.parent.parent.id, id: d.id, ...d.data() }));
@@ -32,7 +31,7 @@ export default function MapAdmin() {
   const navigators = teams
     .filter((t) => !teamId || t.id === teamId)
     .flatMap((t) => {
-      const list = (t.members || []).map((name, i) => ({ name, i })).filter(({ i }) => hasRole(t, i, 'navigator'));
+      const list = (t.members || []).map((name, i) => ({ name, i })).filter(({ i }) => t.roles?.[i] === 'navigator');
       if (!list.length) return [{ key: t.id, team: t.name }];
       return list.map(({ name, i }) => {
         const pos = positions

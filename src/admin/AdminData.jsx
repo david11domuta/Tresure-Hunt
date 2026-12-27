@@ -10,6 +10,7 @@ export function AdminDataProvider({ children }) {
   const [teams, setTeams] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [qrScans, setQrScans] = useState([]);
+  const [claims, setClaims] = useState({}); // { teamId: { memberIndex: uid } }
   const [config, setConfig] = useState({});
   const [secret, setSecret] = useState({});
   const [loaded, setLoaded] = useState({ config: false, secret: false });
@@ -25,6 +26,11 @@ export function AdminDataProvider({ children }) {
       onSnapshot(collectionGroup(db, 'qr'), (qs) =>
         setQrScans(qs.docs.map((d) => ({ id: d.id, teamId: d.ref.parent.parent.id, ...d.data() })))
       ),
+      onSnapshot(collectionGroup(db, 'claims'), (qs) => {
+        const map = {};
+        qs.forEach((d) => ((map[d.ref.parent.parent.id] ||= {})[d.id] = d.data().uid));
+        setClaims(map);
+      }),
       onSnapshot(doc(db, 'config', 'public'), { includeMetadataChanges: true }, (s) => {
         setConfig(s.data() || {});
         if (!s.metadata.fromCache) setLoaded((l) => ({ ...l, config: true }));
@@ -56,8 +62,8 @@ export function AdminDataProvider({ children }) {
       })
     );
     const settingsReady = loaded.config && loaded.secret;
-    return { teams, submissions: activeSubmissions, qrScans, config, secret, byTeam, stats, settingsReady };
-  }, [teams, submissions, qrScans, config, secret, loaded]);
+    return { teams, submissions: activeSubmissions, qrScans, claims, config, secret, byTeam, stats, settingsReady };
+  }, [teams, submissions, qrScans, claims, config, secret, loaded]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

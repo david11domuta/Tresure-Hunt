@@ -15,6 +15,11 @@ export default function Dashboard() {
         <p className="muted">
           Codul echipei: <b className="team-code-inline">{teamId}</b>. Dați-l colegilor ca să intre de pe telefoanele lor.
         </p>
+        {view.label && (
+          <p>
+            Rolul tău în sat: <b>{view.label}</b>
+          </p>
+        )}
         <ProgressBar value={totalDone} max={ALL_TASKS.length} label="Probe trimise" />
       </section>
 

@@ -14,10 +14,10 @@ export default function LastZone({ zone }) {
     <div className="stack-lg">
       <Link to="/" className="back">← Zone</Link>
       <header>
-        <h1>{view.labels.join(' + ') || zone.name}</h1>
+        <h1>{view.label || zone.name}</h1>
         <p className="muted">{team.members[memberIndex]}</p>
       </header>
-      {view.labels.length === 0 && <Notice>Așteaptă să primești un rol de la organizatori.</Notice>}
+      {!view.label && <Notice>Așteaptă să primești un rol de la organizatori.</Notice>}
       {view.map && (
         <Link to="/harta" className="btn btn-primary btn-lg">
           🗺️ Deschide harta
