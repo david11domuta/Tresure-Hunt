@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminData } from './AdminData.jsx';
 import { saveConfig } from './actions.js';
+import ZoneOrderSelect from './ZoneOrderSelect.jsx';
 import { Notice } from '../components/ui.jsx';
 import { QR_COUNT, ZONES, isDone, zoneUnlockState } from '../data/zones.js';
 import { errorMessage, toMillis } from '../lib/utils.js';
@@ -25,6 +26,7 @@ export default function Overview() {
               <th>Echipă</th>
               <th>Cod</th>
               <th>Membri</th>
+              <th>Traseu</th>
               {ZONES.map((z) => (
                 <th key={z.id}>{z.short}</th>
               ))}
@@ -49,6 +51,9 @@ export default function Overview() {
                   </td>
                   <td className="mono">{t.id}</td>
                   <td className="small">{(t.members || []).length}</td>
+                  <td>
+                    <ZoneOrderSelect team={t} />
+                  </td>
                   {ZONES.map((z, i) => {
                     const done = z.tasks.filter((task) => isDone(subs[task.id])).length;
                     return (
@@ -74,7 +79,7 @@ export default function Overview() {
   );
 }
 
-/** Open zones for all teams at once. Zones open in order: opening zone 3 also opens zone 2. */
+/** Open stages for all teams at once. Each team's stage 1/2/3 is set by its own route. */
 function ZoneControl({ config }) {
   const openZone = Number(config.openZone) || 0;
   const [busy, setBusy] = useState(false);
@@ -83,8 +88,8 @@ function ZoneControl({ config }) {
   async function setOpen(index) {
     const msg =
       index > openZone
-        ? `Deschideți ${index - openZone > 1 ? `zonele ${openZone + 2}–${index + 1}` : `zona ${index + 1} (${ZONES[index].short})`} pentru toate echipele?`
-        : `Închideți zona ${openZone + 1} (${ZONES[openZone].short}) pentru toate echipele?`;
+        ? `Deschideți etapa ${index + 1} pentru toate echipele?`
+        : `Închideți etapa ${openZone + 1} pentru toate echipele?`;
     if (!confirm(msg)) return;
     setBusy(true);
     setError('');
@@ -98,16 +103,13 @@ function ZoneControl({ config }) {
 
   return (
     <section className="card stack zone-control">
-      <h2 className="card-title">Zone deschise pentru toate echipele</h2>
+      <h2 className="card-title">Etape deschise pentru toate echipele</h2>
       <div className="zone-steps">
         {ZONES.map((z, i) => {
           const isOpen = i <= openZone;
           return (
             <div key={z.id} className={`zone-step-card ${isOpen ? 'open' : ''}`}>
-              <div className="zone-step">Zona {i + 1}</div>
-              <b>
-                {z.icon} {z.short}
-              </b>
+              <b>Etapa {i + 1}</b>
               <div className="small">{isOpen ? '🔓 Deschisă' : '🔒 Închisă'}</div>
               {i > 0 &&
                 (isOpen ? (

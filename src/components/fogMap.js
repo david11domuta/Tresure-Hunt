@@ -2,12 +2,18 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_CENTER, TARGETS } from '../data/map.js';
 
+const TARGET_LIGHT = 0.3; // cât se vede prin ceață la ținte (0 = nimic, 1 = tot)
+const TARGET_LIGHT_M = 60; // raza zonei luminate, în metri
+const REVEAL_M = 35; // raza descoperită în jurul navigatorului, în metri
+
 /** Harta cu "ceață". setPoints = locurile descoperite, setFog = pornește/oprește ceața. */
 export function createFogMap(element) {
   const map = L.map(element, { zoomAnimation: false }).setView(MAP_CENTER, 16);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-  const fog = L.DomUtil.create('canvas', '', map.getContainer());
-  fog.style.cssText = 'position:absolute;inset:0;z-index:450;pointer-events:none';
+  // Ceața stă în mapPane, peste hartă (z 450) dar sub panoul 'sus' (z 460), unde punem punctele de pe hartă.
+  const fog = L.DomUtil.create('canvas', '', map.getPane('mapPane'));
+  fog.style.cssText = 'position:absolute;left:0;top:0;z-index:450;pointer-events:none';
+  map.createPane('sus').style.zIndex = 460;
   let points = [];
   let visible = true;
 
@@ -15,9 +21,10 @@ export function createFogMap(element) {
     const { x, y } = map.getSize();
     fog.width = x;
     fog.height = y;
+    L.DomUtil.setPosition(fog, map.containerPointToLayerPoint([0, 0]));
     if (!visible) return;
     const ctx = fog.getContext('2d');
-    ctx.fillStyle = 'rgba(8, 9, 25, 0.92)';
+    ctx.fillStyle = 'rgb(8, 9, 25)';
     ctx.fillRect(0, 0, x, y);
     ctx.globalCompositeOperation = 'destination-out';
     const pxPerM = 100 / map.distance(map.containerPointToLatLng([0, 0]), map.containerPointToLatLng([100, 0]));
@@ -34,8 +41,8 @@ export function createFogMap(element) {
       ctx.fill();
     };
 
-    TARGETS.forEach((t) => hole(t, 60, 0.4)); // ținte: luminate slab
-    points.forEach((p) => hole(p, 35, 1)); // parcurs: descoperit
+    TARGETS.forEach((t) => hole(t, TARGET_LIGHT_M, TARGET_LIGHT)); // ținte: luminate slab
+    points.forEach((p) => hole(p, REVEAL_M, 1)); // parcurs: descoperit
   }
 
   map.on('move zoom resize', draw);
@@ -53,7 +60,6 @@ export function createFogMap(element) {
     },
     remove() {
       map.remove();
-      fog.remove();
     },
   };
 }

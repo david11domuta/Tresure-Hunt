@@ -66,7 +66,7 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if isAdmin() || (
         signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['teamId', 'joinedAt', 'memberIndex'])
+        && request.resource.data.keys().hasOnly(['teamId', 'joinedAt'])
         && request.resource.data.teamId is string
         && request.auth.uid in getAfter(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.memberUids
       );
@@ -186,6 +186,33 @@ service cloud.firestore {
           && request.resource.data.index == resource.data.index
           && request.resource.data.keys().hasOnly(['index', 'scannedAt', 'scannedBy'])
         );
+        allow delete: if isAdmin();
+      }
+
+      // ----- one device per member name -----
+      // claims/{memberIndex} and devices/{uid} are created together and only an organizer can remove them,
+      // so a name can be taken once and a device can hold one name.
+      match /claims/{slot} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create: if isMember(teamId)
+          && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && slot in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+          && int(slot) < teamDoc(teamId).data.members.size()
+          && getAfter(/databases/$(database)/documents/teams/$(teamId)/devices/$(request.auth.uid)).data.index == int(slot);
+        allow update: if isMember(teamId) && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().size() == 0;
+        allow delete: if isAdmin();
+      }
+
+      match /devices/{uid} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow create: if isMember(teamId) && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['index'])
+          && request.resource.data.index is int
+          && getAfter(/databases/$(database)/documents/teams/$(teamId)/claims/$(string(request.resource.data.index))).data.uid == uid;
+        allow update: if isMember(teamId) && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().size() == 0;
         allow delete: if isAdmin();
       }
 

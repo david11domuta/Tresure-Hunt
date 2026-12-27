@@ -15,7 +15,7 @@ export const MEMORY_VIDEO_COUNT = 5;
 // Videos 1–4 each show one category of objects; video 5 mixes objects from all of them.
 export const MEMORY_CATEGORY_COUNT = 4;
 
-// Rolurile din ultima etapă. `tasks` = probele pe care le vede rolul.
+// Rolurile din sat. `tasks` = probele pe care le vede rolul.
 export const ROLES = {
   navigator: { label: '🧭 Navigator', map: true, tasks: [] },
   pastrator: { label: '📜 Păstrătorul indiciilor', clues: true, tasks: [] },
@@ -56,7 +56,7 @@ export const ZONES = [
     name: 'House of Joy',
     short: 'House of Joy',
     icon: '🏠',
-    blurb: 'Prima etapă. Toate probele se desfășoară în House of Joy.',
+    blurb: 'Toate probele se desfășoară în House of Joy.',
     tasks: [
       {
         id: 'memorie',
@@ -145,7 +145,7 @@ export const ZONES = [
     name: 'Curtea',
     short: 'Curte',
     icon: '🌳',
-    blurb: 'A doua etapă: în curte. Luați lanternele!',
+    blurb: 'În curte. Luați lanternele!',
     tasks: [
       {
         id: 'snooze',
@@ -194,7 +194,7 @@ export const ZONES = [
     name: 'Satul',
     short: 'Sat',
     icon: '🏛️',
-    blurb: 'Ultima etapă: prin sat. Fiecare are rolul lui.',
+    blurb: 'Prin sat. Fiecare are rolul lui.',
     tasks: [
       {
         id: 'grup',
@@ -287,22 +287,30 @@ export const STATUS = {
 
 export const isDone = (sub) => !!sub && (sub.status === 'submitted' || sub.status === 'approved');
 
+/** Ordinea în care o echipă parcurge zonele (indici în ZONES). O setează adminul. */
+export function teamZoneOrder(team) {
+  const order = team?.zoneOrder;
+  const valid = Array.isArray(order) && order.length === ZONES.length && ZONES.every((_, i) => order.includes(i));
+  return valid ? order : ZONES.map((_, i) => i);
+}
+
 /**
- * Zones unlock in fixed order. A zone is open when:
- *   - organizers opened it for everyone (config.openZone), or
- *   - (auto-unlock on) the team submitted all tasks of the previous open zone.
+ * Zones unlock in the team's order. Result is indexed like ZONES. Step k of the order is open when:
+ *   - it is the first step, or organizers opened step k for everyone (config.openZone), or
+ *   - (auto-unlock on) the previous step is open and the team submitted all of its tasks.
  */
 export function zoneUnlockState(team, submissions, config = {}) {
   const globalOpen = Number(config.openZone) || 0;
   const autoUnlock = config.autoUnlock !== false;
-  const result = [];
-  ZONES.forEach((zone, i) => {
-    if (i === 0 || globalOpen >= i) {
-      result.push(true);
+  const order = teamZoneOrder(team);
+  const result = ZONES.map(() => false);
+  order.forEach((zi, step) => {
+    if (step === 0 || globalOpen >= step) {
+      result[zi] = true;
       return;
     }
-    const prevDone = ZONES[i - 1].tasks.every((t) => isDone(submissions[t.id]));
-    result.push(autoUnlock && result[i - 1] && prevDone);
+    const prev = order[step - 1];
+    result[zi] = autoUnlock && result[prev] && ZONES[prev].tasks.every((t) => isDone(submissions[t.id]));
   });
   return result;
 }

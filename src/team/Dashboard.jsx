@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTeam } from './TeamContext.jsx';
-import { ALL_TASKS, ZONES, QR_COUNT, isDone } from '../data/zones.js';
+import { ALL_TASKS, ZONES, QR_COUNT, isDone, teamZoneOrder } from '../data/zones.js';
 import { ProgressBar } from '../components/ui.jsx';
 
 export default function Dashboard() {
@@ -30,16 +30,17 @@ export default function Dashboard() {
 
       <section className="stack">
         <h2 className="section-title">Zonele</h2>
-        {ZONES.map((zone, i) => {
+        {teamZoneOrder(team).map((i, step, order) => {
+          const zone = ZONES[i];
           const done = zone.tasks.filter((t) => isDone(submissions[t.id])).length;
           const open = unlocked[i];
           const content = (
             <>
               <div className="zone-icon">{open ? zone.icon : '🔒'}</div>
               <div className="zone-body">
-                <div className="zone-step">Zona {i + 1}</div>
+                <div className="zone-step">Etapa {step + 1}</div>
                 <h3>{zone.name}</h3>
-                <p className="muted small">{open ? zone.blurb : config.autoUnlock !== false ? `Se deschide după ce terminați zona ${i} sau când o deschid organizatorii.` : 'Zona va fi deschisă de organizatori.'}</p>
+                <p className="muted small">{open ? zone.blurb : config.autoUnlock !== false ? `Se deschide după ce terminați etapa ${step} (${ZONES[order[step - 1]]?.short}) sau când o deschid organizatorii.` : 'Zona va fi deschisă de organizatori.'}</p>
                 <ProgressBar value={done} max={zone.tasks.length} tone={done === zone.tasks.length ? 'ok' : 'accent'} />
               </div>
             </>

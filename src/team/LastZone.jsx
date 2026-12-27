@@ -9,22 +9,8 @@ import { TARGETS, TARGET_RADIUS_M } from '../data/map.js';
 import { Notice, StatusChip } from '../components/ui.jsx';
 
 export default function LastZone({ zone }) {
-  const { team, role, memberIndex, chooseMember, submissions } = useTeam();
+  const { team, role, memberIndex, submissions } = useTeam();
   const view = ROLES[role];
-
-  if (team.members[memberIndex] == null) {
-    return (
-      <div className="stack">
-        <Link to="/" className="back">← Zone</Link>
-        <h2>Cine ești?</h2>
-        {team.members.map((name, i) => (
-          <button key={i} className="btn btn-secondary" onClick={() => chooseMember(i)}>
-            {name}
-          </button>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="stack-lg">
@@ -32,9 +18,6 @@ export default function LastZone({ zone }) {
       <header>
         <h1>{view ? view.label : zone.name}</h1>
         <p className="muted">{team.members[memberIndex]}</p>
-        <button className="btn btn-ghost btn-sm" onClick={() => chooseMember(null)}>
-          Nu ești tu?
-        </button>
       </header>
       {!view && <Notice>Așteaptă să primești un rol de la organizatori.</Notice>}
       {view?.map && (

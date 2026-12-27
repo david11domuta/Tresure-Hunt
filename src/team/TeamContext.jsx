@@ -8,7 +8,6 @@ import {
   getDoc,
   onSnapshot,
   serverTimestamp,
-  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
@@ -25,7 +24,7 @@ export function TeamProvider({ children }) {
   const [submissions, setSubmissions] = useState({});
   const [qrScans, setQrScans] = useState([]);
   const [config, setConfig] = useState({});
-  const [memberIndex, setMemberIndex] = useState(null);
+  const [memberIndex, setMemberIndex] = useState(undefined); // undefined = loading, null = nu a ales
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
 
@@ -54,7 +53,6 @@ export function TeamProvider({ children }) {
       { includeMetadataChanges: true },
       (s) => {
         if (s.metadata.hasPendingWrites) return;
-        setMemberIndex(s.data()?.memberIndex ?? null);
         setTeamId(s.exists() ? s.data().teamId : null);
       },
       () => setTeamId(null)
@@ -66,8 +64,10 @@ export function TeamProvider({ children }) {
     setTeam(teamId ? undefined : null);
     setSubmissions({});
     setQrScans([]);
+    setMemberIndex(undefined);
     if (!teamId) return;
     const unsubs = [
+      listenWithRetry(doc(db, 'teams', teamId, 'devices', user.uid), (s) => setMemberIndex(s.exists() ? s.data().index : null)),
       listenWithRetry(doc(db, 'teams', teamId), (s) => setTeam(s.exists() ? { id: s.id, ...s.data() } : null)),
       listenWithRetry(collection(db, 'teams', teamId, 'submissions'), (qs) => {
         const map = {};
@@ -77,10 +77,10 @@ export function TeamProvider({ children }) {
       listenWithRetry(collection(db, 'teams', teamId, 'qr'), (qs) => setQrScans(qs.docs.map((d) => ({ id: d.id, ...d.data() })))),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [teamId]);
+  }, [teamId, user]);
 
   const value = useMemo(() => {
-    const loading = user === undefined || (user && teamId === undefined) || (teamId && team === undefined);
+    const loading = user === undefined || (user && teamId === undefined) || (teamId && (team === undefined || (team && memberIndex === undefined)));
     return {
       user,
       teamId: team ? teamId : null,
@@ -95,7 +95,7 @@ export function TeamProvider({ children }) {
       leaveTeam,
       memberIndex,
       role: team?.roles?.[memberIndex] ?? null,
-      chooseMember,
+      claimMember: (index) => claimMember(teamId, index),
     };
   }, [user, teamId, team, submissions, qrScans, config, memberIndex]);
 
@@ -165,8 +165,13 @@ async function joinTeam(rawCode) {
   return code;
 }
 
-async function chooseMember(index) {
-  await updateDoc(doc(db, 'users', auth.currentUser.uid), { memberIndex: index });
+/** Leagă definitiv acest telefon de un nume. Regulile refuză un nume deja luat sau un al doilea nume. */
+async function claimMember(teamId, index) {
+  const uid = auth.currentUser.uid;
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'teams', teamId, 'claims', String(index)), { uid });
+  batch.set(doc(db, 'teams', teamId, 'devices', uid), { index });
+  await batch.commit();
 }
 
 async function leaveTeam() {

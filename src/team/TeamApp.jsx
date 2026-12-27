@@ -8,9 +8,10 @@ import ZonePage from './ZonePage.jsx';
 import TaskPage from './TaskPage.jsx';
 import QrLanding from './QrLanding.jsx';
 import MapPage from './MapPage.jsx';
+import ChooseName from './ChooseName.jsx';
 
 export default function TeamApp() {
-  const { loading, team, config } = useTeam();
+  const { loading, team, config, memberIndex } = useTeam();
   const location = useLocation();
 
   if (loading) {
@@ -37,6 +38,8 @@ export default function TeamApp() {
     );
   }
 
+  if (team.members[memberIndex] == null) return <ChooseName />;
+
   return (
     <div className="shell">
       <TeamHeader />
@@ -56,7 +59,7 @@ export default function TeamApp() {
 }
 
 function TeamHeader() {
-  const { team, teamId, leaveTeam } = useTeam();
+  const { team, teamId, memberIndex, leaveTeam } = useTeam();
   const [open, setOpen] = useState(false);
   return (
     <header className="topbar">
@@ -64,7 +67,7 @@ function TeamHeader() {
         <Logo small />
       </Link>
       <button className="team-pill" onClick={() => setOpen((o) => !o)}>
-        {team.name} <span className="muted">· {teamId}</span>
+        {team.members[memberIndex]} <span className="muted">· {team.name}</span>
       </button>
       {open && (
         <div className="menu" onMouseLeave={() => setOpen(false)}>

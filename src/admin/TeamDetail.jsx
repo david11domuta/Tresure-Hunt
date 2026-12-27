@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase.js';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdminData } from './AdminData.jsx';
 import SubmissionReview from './SubmissionReview.jsx';
-import { deleteTeam, updateTeam } from './actions.js';
+import { deleteTeam, releaseMember, updateTeam } from './actions.js';
+import ZoneOrderSelect from './ZoneOrderSelect.jsx';
 import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
 import { Notice } from '../components/ui.jsx';
 import { errorMessage } from '../lib/utils.js';
@@ -13,6 +16,16 @@ export default function TeamDetail() {
   const { teams, byTeam, stats, secret, config } = useAdminData();
   const team = teams.find((t) => t.id === teamId);
   const [error, setError] = useState('');
+  const [claims, setClaims] = useState({});
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'teams', teamId, 'claims'),
+        (qs) => setClaims(Object.fromEntries(qs.docs.map((d) => [d.id, d.data().uid]))),
+        (err) => setError(errorMessage(err))
+      ),
+    [teamId]
+  );
   if (!team) return <p className="muted">Se încarcă / echipa nu există.</p>;
   const subs = byTeam[team.id] || {};
   const s = stats[team.id];
@@ -44,8 +57,13 @@ export default function TeamDetail() {
       <section className="card stack">
         <h2 className="card-title">Control</h2>
         <p className="muted small">
-          Zone: {ZONES.map((z, i) => `${z.short} ${unlocked[i] ? '🔓' : '🔒'}`).join(' · ')} (se deschid pentru toate echipele din pagina Echipe)
+          Zone: {ZONES.map((z, i) => `${z.short} ${unlocked[i] ? '🔓' : '🔒'}`).join(' · ')} (etapele se deschid pentru toate echipele din pagina Echipe)
         </p>
+
+        <label className="field inline">
+          <span>Traseul echipei</span>
+          <ZoneOrderSelect team={team} />
+        </label>
 
         <AssignmentSelects
           label={`Simboluri pentru „Memorie fotografică” (${SYMBOLS_PER_TEAM})`}
@@ -84,7 +102,7 @@ export default function TeamDetail() {
         />
 
         <div className="field">
-          <span>Roluri în ultima etapă</span>
+          <span>Roluri în sat</span>
           {(team.members || []).map((name, i) => (
             <label key={i} className="field inline">
               <span>{name}</span>
@@ -100,6 +118,20 @@ export default function TeamDetail() {
                   </option>
                 ))}
               </select>
+              {claims[i] ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() =>
+                    confirm(`Eliberați numele ${name}? Telefonul lui va trebui să aleagă din nou.`) &&
+                    run(() => releaseMember(team.id, i, claims[i]))
+                  }
+                >
+                  📱 conectat · Eliberează
+                </button>
+              ) : (
+                <span className="muted small">fără telefon</span>
+              )}
             </label>
           ))}
           {Object.entries(ROLES)

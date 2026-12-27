@@ -22,7 +22,7 @@ function NavigatorMap() {
 
   useEffect(() => {
     const view = createFogMap(ref.current);
-    const me = L.circleMarker([0, 0], { radius: 7 });
+    const me = L.circleMarker([0, 0], { radius: 7, pane: 'sus', fillOpacity: 1 });
     let lastSent = 0;
     let wakeLock;
 

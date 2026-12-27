@@ -40,9 +40,18 @@ export async function updateTeam(teamId, data) {
   await updateDoc(doc(db, 'teams', teamId), data);
 }
 
+/** Eliberează un nume (telefon schimbat sau nume ales greșit). */
+export async function releaseMember(teamId, index, uid) {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'teams', teamId, 'claims', String(index)));
+  batch.delete(doc(db, 'teams', teamId, 'devices', uid));
+  batch.delete(doc(db, 'teams', teamId, 'positions', uid));
+  await batch.commit();
+}
+
 export async function deleteTeam(teamId) {
   const batch = writeBatch(db);
-  for (const sub of ['submissions', 'checks', 'qr', 'trail', 'positions']) {
+  for (const sub of ['submissions', 'checks', 'qr', 'trail', 'positions', 'claims', 'devices']) {
     const qs = await getDocs(collection(db, 'teams', teamId, sub));
     qs.forEach((d) => batch.delete(d.ref));
   }

@@ -1,12 +1,12 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useTeam } from './TeamContext.jsx';
-import { ZONES } from '../data/zones.js';
+import { ZONES, teamZoneOrder } from '../data/zones.js';
 import { StatusChip } from '../components/ui.jsx';
 import LastZone from './LastZone.jsx';
 
 export default function ZonePage() {
   const { zoneId } = useParams();
-  const { submissions, unlocked } = useTeam();
+  const { team, submissions, unlocked } = useTeam();
   const zi = ZONES.findIndex((z) => z.id === zoneId);
   if (zi < 0 || !unlocked[zi]) return <Navigate to="/" replace />;
   const zone = ZONES[zi];
@@ -19,7 +19,7 @@ export default function ZonePage() {
       </Link>
       <header>
         <div className="zone-step">
-          Zona {zi + 1} {zone.icon}
+          Etapa {teamZoneOrder(team).indexOf(zi) + 1} {zone.icon}
         </div>
         <h1>{zone.name}</h1>
         <p className="muted">{zone.blurb}</p>
