@@ -83,7 +83,14 @@ function NavigatorMap() {
   return (
     <div className="stack">
       <Link to={`/zona/${ZONES[ZONES.length - 1].id}`} className="back">← Înapoi</Link>
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && (
+        <Notice tone="bad">
+          {error}{' '}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => location.reload()}>
+            Reîncarcă
+          </button>
+        </Notice>
+      )}
       {!error && !located && <Notice>Caut semnalul GPS...</Notice>}
       {accuracy > 40 && <Notice tone="warn">Semnal GPS slab (±{accuracy} m). Harta se descoperă sub ±40 m.</Notice>}
       <div ref={ref} style={{ height: '70vh', zIndex: 0 }} />

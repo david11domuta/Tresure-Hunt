@@ -4,10 +4,10 @@ export function Logo({ small = false }) {
   return (
     <div className={`logo ${small ? 'logo-sm' : ''}`}>
       <span className="logo-clock" aria-hidden>
-        ⏰
+        🧭
       </span>
       <span className="logo-text">
-        BREAK THE <b>SNOOZE</b>
+        TREASURE HUNT <b>BETEL</b>
       </span>
     </div>
   );

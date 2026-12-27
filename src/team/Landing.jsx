@@ -16,8 +16,8 @@ export default function Landing() {
     <div className="landing">
       <div className="hero">
         <Logo />
-        <p className="hero-sub">Treasure Hunt · 3 zone · {ALL_TASKS.length} probe</p>
-        <p className="hero-text">Treziți-vă! Lenea și amânarea vă țin pe loc. Rezolvați probele și spargeți snooze-ul.</p>
+        <p className="hero-sub">3 zone · {ALL_TASKS.length} probe</p>
+        <p className="hero-text">Tăcerea lui Dumnezeu: ce fac când nu mă simt chemat?</p>
       </div>
 
       {!mode && (

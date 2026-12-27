@@ -33,7 +33,7 @@ export default function QrPrint() {
       <div className="qr-print-grid">
         {tokens.map((t) => (
           <div key={t.token} className="qr-print">
-            <div className="qr-print-title">⏰ BREAK THE SNOOZE</div>
+            <div className="qr-print-title">TREASURE HUNT BETEL</div>
             {images[t.index] && <img src={images[t.index]} alt={`QR ${t.index}`} />}
             <div className="qr-print-num">Cod #{t.index}</div>
             <div className="qr-print-hint no-print">{config.qrHints?.[t.index - 1]}</div>

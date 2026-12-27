@@ -4,7 +4,7 @@ export const TARGET_RADIUS_M = 30; // cât de aproape trebuie să ajungă echipa
 // În ordinea în care trebuie parcurse (indiciul 1 = prima țintă).
 export const TARGETS = [
   { lat: 45.80803933191007, lng: 22.00093755607188 },
-  { lat: 45.8019, lng: 21.99384 },
+  { lat: 45.80254, lng: 21.994 }, // biserica ortodoxă (aproximativ)
   { lat: 45.79878588226218, lng: 21.99431401685642 },
   { lat: 45.80267942909447, lng: 22.00135302996177 },
 ];

@@ -2,7 +2,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_CENTER, TARGETS } from '../data/map.js';
 
-const FOG = 0.9; // opacitatea ceții
+const FOG = 1; // opacitatea ceții
 const TARGET_VISIBLE = 0.3; // cât se vede din hartă la ținte (0 = nimic, 1 = tot)
 const TARGET_LIGHT_M = 60; // raza zonei luminate, în metri
 const REVEAL_M = 35; // raza descoperită în jurul navigatorului, în metri
