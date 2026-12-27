@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdminData } from './AdminData.jsx';
 import SubmissionReview from './SubmissionReview.jsx';
 import { deleteTeam, updateTeam } from './actions.js';
-import { CIPHER_WORDS_PER_TEAM, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
+import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
 import { Notice } from '../components/ui.jsx';
 import { errorMessage } from '../lib/utils.js';
 
@@ -82,6 +82,34 @@ export default function TeamDetail() {
             )
           }
         />
+
+        <div className="field">
+          <span>Roluri în ultima etapă</span>
+          {(team.members || []).map((name, i) => (
+            <label key={i} className="field inline">
+              <span>{name}</span>
+              <select
+                style={{ width: 'auto' }}
+                value={team.roles?.[i] || ''}
+                onChange={(e) => run(() => updateTeam(team.id, { [`roles.${i}`]: e.target.value }))}
+              >
+                <option value="">–</option>
+                {Object.entries(ROLES).map(([id, r]) => (
+                  <option key={id} value={id}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {Object.entries(ROLES)
+            .filter(([id]) => !Object.values(team.roles || {}).includes(id))
+            .map(([id, r]) => (
+              <p key={id} className="small text-bad">
+                Rol neatribuit: {r.label}
+              </p>
+            ))}
+        </div>
 
         <button
           className="btn btn-ghost btn-sm danger"

@@ -4,9 +4,9 @@ import { ALL_TASKS, ZONES, QR_COUNT, isDone } from '../data/zones.js';
 import { ProgressBar } from '../components/ui.jsx';
 
 export default function Dashboard() {
-  const { team, teamId, submissions, unlocked, qrScans, config } = useTeam();
+  const { team, teamId, submissions, unlocked, qrScans, config, role } = useTeam();
   const totalDone = ZONES.flatMap((z) => z.tasks).filter((t) => isDone(submissions[t.id])).length;
-  const showQr = unlocked[2] || qrScans.length > 0;
+  const showQr = role === 'cautator' && unlocked[2];
 
   return (
     <div className="stack-lg">
@@ -22,7 +22,7 @@ export default function Dashboard() {
         <Link to="/proba/qr" className="card qr-card">
           <div className="row between">
             <b>🔳 Coduri QR găsite</b>
-            <span className="muted">Cetate</span>
+            <span className="muted">Sat</span>
           </div>
           <ProgressBar value={Math.min(qrScans.length, QR_COUNT)} max={QR_COUNT} tone="ok" />
         </Link>

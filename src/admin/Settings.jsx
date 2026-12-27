@@ -7,6 +7,7 @@ import { assignCipherCodesToAll, assignSymbolsToAll, regenerateQrCodes, saveConf
 import { Notice } from '../components/ui.jsx';
 import { CIPHER_WORDS_PER_TEAM, MEMORY_CATEGORY_COUNT, MEMORY_VIDEO_COUNT, QR_COUNT, SYMBOLS_PER_TEAM } from '../data/zones.js';
 import { memoryMode } from '../lib/assign.js';
+import { TARGETS } from '../data/map.js';
 import { compactAnswer, compressImage, errorMessage, parseCipherList, parseSymbolPool, randomToken } from '../lib/utils.js';
 
 function useSaver() {
@@ -48,6 +49,7 @@ export default function Settings() {
         cu obiective. Zonele se deschid din pagina Echipe.
       </Notice>
       <GeneralSettings config={config} />
+      <ClueSettings config={config} />
       <MemorySettings secret={secret} />
       <CipherSettings secret={secret} />
       <WaldoSettings config={config} />
@@ -84,9 +86,26 @@ function GeneralSettings({ config }) {
       </label>
       <label className="field">
         <span>Anunț afișat tuturor echipelor (opțional)</span>
-        <input value={announcement} onChange={(e) => setAnnouncement(e.target.value)} placeholder="ex: Ne vedem la Obelisc la ora 18:00!" />
+        <input value={announcement} onChange={(e) => setAnnouncement(e.target.value)} placeholder="ex: Ne vedem la House of Joy!" />
       </label>
       <SaveRow state={state} onClick={() => run(() => saveConfig({ registrationOpen: open, autoUnlock, announcement: announcement.trim() }))} />
+    </section>
+  );
+}
+
+function ClueSettings({ config }) {
+  const [clues, setClues] = useState(() => TARGETS.map((_, i) => config.clues?.[i] || ''));
+  const [state, run] = useSaver();
+  return (
+    <section className="card stack">
+      <h2 className="card-title">Indicii pentru Păstrător</h2>
+      {clues.map((c, i) => (
+        <label key={i} className="field">
+          <span>Indiciul {i + 1} (ținta {i + 1} de pe hartă)</span>
+          <textarea rows={2} value={c} onChange={(e) => setClues(clues.map((x, j) => (j === i ? e.target.value : x)))} />
+        </label>
+      ))}
+      <SaveRow state={state} onClick={() => run(() => saveConfig({ clues }))} />
     </section>
   );
 }

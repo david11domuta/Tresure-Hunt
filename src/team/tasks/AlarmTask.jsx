@@ -165,7 +165,7 @@ function AlarmOverlay({ task, sub, teamId, hint, startMs, onClose, onMinimize })
       <div className="alarm-head">
         <div className="alarm-kicker">⚠️ ALERTĂ EXTREMĂ · BREAK THE SNOOZE</div>
         <h2>Alarma de lene a fost declanșată!</h2>
-        <p>Introduceți codul de dezarmare din 4 cifre. Cifrele sunt ascunse pe monumentele din Cetate.</p>
+        <p>Introduceți codul de dezarmare din 4 cifre. Cifrele sunt ascunse prin sat.</p>
         {hint && <p className="alarm-hint">💡 {hint}</p>}
       </div>
       <div className="alarm-timer">{formatDuration((now - startMs) / 1000)}</div>

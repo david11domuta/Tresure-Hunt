@@ -8,6 +8,7 @@ import {
   getDoc,
   onSnapshot,
   serverTimestamp,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
@@ -24,6 +25,7 @@ export function TeamProvider({ children }) {
   const [submissions, setSubmissions] = useState({});
   const [qrScans, setQrScans] = useState([]);
   const [config, setConfig] = useState({});
+  const [memberIndex, setMemberIndex] = useState(null);
 
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u)), []);
 
@@ -52,6 +54,7 @@ export function TeamProvider({ children }) {
       { includeMetadataChanges: true },
       (s) => {
         if (s.metadata.hasPendingWrites) return;
+        setMemberIndex(s.data()?.memberIndex ?? null);
         setTeamId(s.exists() ? s.data().teamId : null);
       },
       () => setTeamId(null)
@@ -90,8 +93,11 @@ export function TeamProvider({ children }) {
       registerTeam,
       joinTeam,
       leaveTeam,
+      memberIndex,
+      role: team?.roles?.[memberIndex] ?? null,
+      chooseMember,
     };
-  }, [user, teamId, team, submissions, qrScans, config]);
+  }, [user, teamId, team, submissions, qrScans, config, memberIndex]);
 
   return <TeamCtx.Provider value={value}>{children}</TeamCtx.Provider>;
 }
@@ -157,6 +163,10 @@ async function joinTeam(rawCode) {
   batch.set(doc(db, 'users', u.uid), { teamId: code, joinedAt: serverTimestamp() });
   await batch.commit();
   return code;
+}
+
+async function chooseMember(index) {
+  await updateDoc(doc(db, 'users', auth.currentUser.uid), { memberIndex: index });
 }
 
 async function leaveTeam() {

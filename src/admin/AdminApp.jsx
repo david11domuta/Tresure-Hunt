@@ -11,6 +11,7 @@ import ReviewQueue from './ReviewQueue.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Settings from './Settings.jsx';
 import QrPrint from './QrPrint.jsx';
+import MapAdmin from './MapAdmin.jsx';
 import { errorMessage } from '../lib/utils.js';
 
 export default function AdminApp() {
@@ -72,6 +73,7 @@ export default function AdminApp() {
             </NavLink>
             <ReviewNavLink />
             <NavLink to="/admin/clasament">Clasament</NavLink>
+            <NavLink to="/admin/harta">Hartă</NavLink>
             <NavLink to="/admin/setari">Setări</NavLink>
           </nav>
           <button className="btn btn-ghost btn-sm" onClick={() => signOut(auth)}>
@@ -86,6 +88,7 @@ export default function AdminApp() {
             <Route path="clasament" element={<Leaderboard />} />
             <Route path="setari" element={<Settings />} />
             <Route path="qr" element={<QrPrint />} />
+            <Route path="harta" element={<MapAdmin />} />
           </Routes>
         </main>
       </div>

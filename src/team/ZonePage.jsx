@@ -2,6 +2,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { useTeam } from './TeamContext.jsx';
 import { ZONES } from '../data/zones.js';
 import { StatusChip } from '../components/ui.jsx';
+import LastZone from './LastZone.jsx';
 
 export default function ZonePage() {
   const { zoneId } = useParams();
@@ -9,6 +10,7 @@ export default function ZonePage() {
   const zi = ZONES.findIndex((z) => z.id === zoneId);
   if (zi < 0 || !unlocked[zi]) return <Navigate to="/" replace />;
   const zone = ZONES[zi];
+  if (zi === ZONES.length - 1) return <LastZone zone={zone} />;
 
   return (
     <div className="stack-lg">

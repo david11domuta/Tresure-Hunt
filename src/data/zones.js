@@ -1,4 +1,4 @@
-// Definitions of the 3 zones and 14 tasks of "Break the Snooze".
+// Definitions of the 3 zones and 10 tasks of "Break the Snooze".
 // (The "Video reclamă" task was removed; old submissions for it stay in Firestore and are ignored.)
 // Each task has a brief: icon + headline (question) + intro + rules ("Regulile jocului").
 // Task types:
@@ -14,6 +14,15 @@ export const CIPHER_WORDS_PER_TEAM = 5;
 export const MEMORY_VIDEO_COUNT = 5;
 // Videos 1–4 each show one category of objects; video 5 mixes objects from all of them.
 export const MEMORY_CATEGORY_COUNT = 4;
+
+// Rolurile din ultima etapă. `tasks` = probele pe care le vede rolul.
+export const ROLES = {
+  navigator: { label: '🧭 Navigator', map: true, tasks: [] },
+  pastrator: { label: '📜 Păstrătorul indiciilor', clues: true, tasks: [] },
+  descifrator: { label: '🔐 Descifrator', tasks: ['alarma'] },
+  cautator: { label: '🔳 Căutător', tasks: ['qr'] },
+  fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
+};
 
 export const COMIC_STORIES = [
   {
@@ -44,10 +53,10 @@ const video = (id, label, extra = {}) => ({ id, label, accept: 'video', ...extra
 export const ZONES = [
   {
     id: 'biserica',
-    name: 'Biserica Cetatea',
-    short: 'Biserica',
-    icon: '⛪',
-    blurb: 'Prima zonă. Toate probele se desfășoară în biserică.',
+    name: 'House of Joy',
+    short: 'House of Joy',
+    icon: '🏠',
+    blurb: 'Prima etapă. Toate probele se desfășoară în House of Joy.',
     tasks: [
       {
         id: 'memorie',
@@ -133,43 +142,24 @@ export const ZONES = [
   },
   {
     id: 'bulevard',
-    name: 'Bulevard + Parc',
-    short: 'Bulevard',
+    name: 'Curtea',
+    short: 'Curte',
     icon: '🌳',
-    blurb: 'A doua zonă: bulevardul și parcul. Vorbiți cu oamenii de pe stradă!',
+    blurb: 'A doua etapă: în curte. Luați lanternele!',
     tasks: [
-      {
-        id: 'alarme',
-        type: 'upload',
-        icon: '⏰',
-        title: 'Persoana cu alarme',
-        location: 'Bulevard / Parc',
-        headline: 'De câte alarme are nevoie un om ca să se trezească?',
-        intro:
-          'Fiecare echipă va trebui să găsească pe stradă o persoană dispusă să își arate alarmele de pe telefon și să explice la ce folosește fiecare.',
-        rules: [
-          'Găsiți pe bulevard sau în parc o persoană care acceptă să vă arate alarmele de pe telefon.',
-          'Cereți-i acordul înainte de a începe filmarea.',
-          'Filmați lista de alarme și rugați persoana să explice la ce folosește fiecare alarmă.',
-          'Videoclipul trebuie să cuprindă minimum 6 alarme distincte.',
-          'Videoclipul trebuie încărcat în aplicație pentru validare.',
-        ],
-        output: '1 video cu minimum 6 alarme explicate',
-        slots: [video('video', 'Video cu alarmele')],
-      },
       {
         id: 'snooze',
         type: 'upload',
         icon: '🔤',
         sequential: true,
         title: 'Find the S N O O Z E',
-        location: 'Bulevard / Parc',
+        location: 'Curte',
         headline: 'Cât de atenți sunteți la ce vă înconjoară?',
         intro:
-          'Literele cuvântului SNOOZE sunt ascunse peste tot în jurul vostru: pe clădiri, firme, afișe sau postere. Misiunea voastră este să le găsiți pe toate, una câte una.',
+          'Literele cuvântului SNOOZE sunt ascunse peste tot în jurul vostru: pe pereți, pe garduri, printre obiecte. Misiunea voastră este să le găsiți pe toate, una câte una.',
         rules: [
           'Trebuie să găsiți literele S, N, O, O, Z, E, în această ordine.',
-          'Fiecare literă trebuie fotografiată acolo unde ați găsit-o: pe o clădire, o firmă, un afiș, un poster etc.',
+          'Fiecare literă trebuie fotografiată acolo unde ați găsit-o: pe un perete, un gard, un obiect etc.',
           'Următoarea literă se deblochează în aplicație abia după ce ați încărcat-o pe cea curentă.',
           'Fiecare literă trebuie să provină din alt loc.',
           'Litera trebuie să fie clar vizibilă în fotografie.',
@@ -180,38 +170,16 @@ export const ZONES = [
         ),
       },
       {
-        id: 'cafea',
-        type: 'upload',
-        icon: '☕',
-        title: 'Mai tare decât cafeaua',
-        location: 'Bulevard / Parc',
-        headline: 'Ce îi trezește pe oameni dimineața, dacă nu cafeaua?',
-        intro:
-          'Fiecare echipă va trebui să găsească două persoane care tocmai și-au cumpărat cafea și să afle ce le trezește mai tare decât cafeaua.',
-        rules: [
-          'Găsiți 2 persoane care tocmai și-au cumpărat cafea.',
-          'Puneți-le întrebarea: „Ce vă trezește mai tare decât cafeaua dimineața?”',
-          'Cereți acordul persoanelor înainte de a filma.',
-          'Filmați răspunsurile: două videoclipuri separate sau unul singur, cu ambele persoane.',
-          'Videoclipurile trebuie încărcate în aplicație pentru validare.',
-        ],
-        output: '2 video-uri (sau unul combinat)',
-        slots: [
-          video('v1', 'Persoana 1 (sau video combinat)'),
-          video('v2', 'Persoana 2', { optional: true, hint: 'Lăsați gol dacă ați încărcat un video combinat mai sus.' }),
-        ],
-      },
-      {
         id: 'ceasuri',
         type: 'upload',
         icon: '🕰️',
         title: 'Vânătoarea de ceasuri',
-        location: 'Bulevard / Parc',
+        location: 'Curte',
         headline: 'Câte ceasuri trec neobservate pe lângă voi în fiecare zi?',
         intro:
-          'Timpul este peste tot în jurul nostru. Misiunea voastră este să găsiți și să fotografiați 4 ceasuri diferite pe bulevard sau în parc.',
+          'Timpul este peste tot în jurul nostru. Misiunea voastră este să găsiți și să fotografiați 4 ceasuri diferite ascunse prin curte.',
         rules: [
-          'Găsiți 4 ceasuri diferite: stradale, pe clădiri, în vitrine, de mână etc.',
+          'Găsiți 4 ceasuri diferite ascunse prin curte.',
           'Fotografiați fiecare ceas astfel încât să fie clar vizibil.',
           'Fiecare fotografie trebuie să arate un alt ceas.',
           'Cele 4 fotografii trebuie încărcate în aplicație pentru validare.',
@@ -219,47 +187,29 @@ export const ZONES = [
         output: '4 fotografii cu 4 ceasuri diferite',
         slots: [1, 2, 3, 4].map((n) => photo(`c${n}`, `Ceasul ${n}`)),
       },
-      {
-        id: 'sfat',
-        type: 'upload',
-        icon: '💡',
-        title: 'Sfat despre lene',
-        location: 'Bulevard / Parc',
-        headline: 'Cine are cel mai bun sfat împotriva lenei?',
-        intro:
-          'Uneori cele mai bune sfaturi vin de la necunoscuți. Fiecare echipă va trebui să găsească o persoană pe bulevard sau în parc care să le dea un sfat despre lene.',
-        rules: [
-          'Găsiți o persoană dispusă să vă dea un sfat despre lene.',
-          'Cereți-i acordul înainte de a filma.',
-          'Filmați sfatul, de la început până la sfârșit.',
-          'Videoclipul trebuie încărcat în aplicație pentru validare.',
-        ],
-        output: '1 video cu sfatul',
-        slots: [video('video', 'Video cu sfatul despre lene')],
-      },
     ],
   },
   {
     id: 'cetate',
-    name: 'Cetate – până la Obelisc',
-    short: 'Cetate',
+    name: 'Satul',
+    short: 'Sat',
     icon: '🏛️',
-    blurb: 'Ultima zonă: centrul istoric, până la Obelisc.',
+    blurb: 'Ultima etapă: prin sat. Fiecare are rolul lui.',
     tasks: [
       {
         id: 'grup',
         type: 'upload',
         icon: '📷',
         title: 'Ceasul echipei',
-        location: 'În fața Universității',
+        location: 'În sat',
         headline: 'Poate o echipă întreagă să devină un ceas?',
         intro:
-          'Fiecare echipă va trebui să formeze, cu propriii membri, forma unui ceas și să se fotografieze în fața Universității.',
+          'Fiecare echipă va trebui să formeze, cu propriii membri, forma unui ceas și să se fotografieze în sat.',
         rules: [
           'Folosiți-vă corpurile pentru a forma un ceas: cadranul, limbile, cifrele.',
-          'Fotografia trebuie făcută în fața Universității.',
+          'Fotografia trebuie făcută în sat, într-un loc luminat.',
           'Toți membrii echipei trebuie să facă parte din ceas și să fie vizibili în fotografie.',
-          'Rugați un trecător să vă fotografieze.',
+          'Folosiți temporizatorul camerei.',
           'Fotografia trebuie încărcată în aplicație pentru validare.',
         ],
         output: '1 fotografie cu toată echipa',
@@ -270,46 +220,27 @@ export const ZONES = [
         type: 'alarm',
         icon: '🚨',
         title: 'Dezarmează alarma',
-        location: 'Cetate',
+        location: 'Sat',
         headline: 'Puteți opri alarma înainte să vă scoată din minți?',
         intro:
-          'La activare, telefonul vostru va porni o alarmă de urgență. Singura cale de a o opri este un cod din 4 cifre, ascuns pe monumentele din Cetate.',
+          'La activare, telefonul vostru va porni o alarmă de urgență. Singura cale de a o opri este un cod din 4 cifre, ascuns prin sat.',
         rules: [
           'Apăsați butonul de activare doar când sunteți pregătiți.',
           'După activare pornește o alarmă puternică, iar cronometrul începe să curgă.',
-          'Cifrele codului se găsesc pe monumentele din Cetate. Folosiți indiciul afișat pe ecran.',
+          'Cifrele codului sunt ascunse prin sat. Folosiți indiciul afișat pe ecran.',
           'Introduceți codul din 4 cifre pentru a dezarma alarma.',
           'Cu cât dezarmați alarma mai repede, cu atât mai bine.',
         ],
         output: 'Codul de 4 cifre introdus',
       },
       {
-        id: 'scuze',
-        type: 'upload',
-        icon: '🎤',
-        title: 'Cea mai amuzantă scuză',
-        location: 'Cetate',
-        headline: 'Care e cea mai creativă scuză pentru a amâna ceva important?',
-        intro:
-          'Toți am amânat ceva cel puțin o dată. Fiecare echipă va trebui să afle de la trecători cele mai amuzante scuze pe care le-au folosit.',
-        rules: [
-          'Găsiți 2 persoane dispuse să vă răspundă.',
-          'Puneți-le întrebarea: „Care este cea mai amuzantă scuză pe care ai folosit-o ca să amâni ceva important?”',
-          'Cereți acordul persoanelor înainte de a filma.',
-          'Filmați câte un videoclip cu răspunsul fiecărei persoane.',
-          'Cele 2 videoclipuri trebuie încărcate în aplicație pentru validare.',
-        ],
-        output: '2 video-uri',
-        slots: [video('v1', 'Persoana 1'), video('v2', 'Persoana 2')],
-      },
-      {
         id: 'qr',
         type: 'qr',
         icon: '🔳',
         title: 'Coduri QR',
-        location: 'Cetate',
-        headline: 'Puteți găsi ce s-a ascuns prin Cetate?',
-        intro: 'Prin Cetate sunt ascunse 5 coduri QR. Fiecare cod are un indiciu care vă ajută să îi descoperiți locul.',
+        location: 'Sat',
+        headline: 'Puteți găsi ce s-a ascuns prin sat?',
+        intro: 'Prin sat sunt ascunse 5 coduri QR. Fiecare cod are un indiciu care vă ajută să îi descoperiți locul.',
         rules: [
           'Citiți indiciile din aplicație: fiecare descrie locul unui cod.',
           'Când găsiți un cod, scanați-l cu butonul „Scanează cod QR” din aplicație.',
@@ -323,10 +254,10 @@ export const ZONES = [
         type: 'upload',
         icon: '🏛️',
         title: 'Găsește obiectivul din poză',
-        location: 'Cetate',
-        headline: 'Recunoașteți locurile din Cetate doar dintr-o fotografie?',
+        location: 'Sat',
+        headline: 'Recunoașteți locurile din sat doar dintr-o fotografie?',
         intro:
-          'Veți primi 4 fotografii cu 4 obiective diferite din Cetate. Misiunea voastră este să le găsiți și să vă fotografiați acolo, într-o ipostază cât se poate de leneșă.',
+          'Veți primi 4 fotografii cu 4 obiective diferite din sat. Misiunea voastră este să le găsiți și să vă fotografiați acolo, într-o ipostază cât se poate de leneșă.',
         rules: [
           'Identificați obiectivul din fiecare fotografie și mergeți la el.',
           'Faceți câte o fotografie la fiecare obiectiv, din același unghi, dacă se poate.',

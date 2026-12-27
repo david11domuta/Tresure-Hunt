@@ -1,66 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db } from '../firebase.js';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase.js';
 import { useTeam } from './TeamContext.jsx';
-import { MAP_CENTER, TARGETS } from '../data/map.js';
+import { createFogMap } from '../components/fogMap.js';
 import { Notice } from '../components/ui.jsx';
+import { ZONES } from '../data/zones.js';
 
 export default function MapPage() {
-  const { teamId } = useTeam();
+  const { role, unlocked } = useTeam();
+  if (role !== 'navigator' || !unlocked[ZONES.length - 1]) return <Navigate to="/" replace />;
+  return <NavigatorMap />;
+}
+
+function NavigatorMap() {
+  const { teamId, team, memberIndex } = useTeam();
+  const name = team.members[memberIndex];
   const ref = useRef(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const map = L.map(ref.current, { zoomAnimation: false }).setView(MAP_CENTER, 16);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    const fog = L.DomUtil.create('canvas', '', map.getContainer());
-    fog.style.cssText = 'position:absolute;inset:0;z-index:450;pointer-events:none';
-    let points = [];
+    const view = createFogMap(ref.current);
+    const me = L.circleMarker([0, 0], { radius: 7 });
+    let lastSent = 0;
+    let wakeLock;
 
-    function draw() {
-      const { x, y } = map.getSize();
-      fog.width = x;
-      fog.height = y;
-      const ctx = fog.getContext('2d');
-      ctx.fillStyle = 'rgba(8, 9, 25, 0.92)';
-      ctx.fillRect(0, 0, x, y);
-      ctx.globalCompositeOperation = 'destination-out';
-      const pxPerM = 100 / map.distance(map.containerPointToLatLng([0, 0]), map.containerPointToLatLng([100, 0]));
+    // ecranul rămâne aprins, ca GPS-ul să nu se oprească
+    const keepAwake = () => navigator.wakeLock?.request('screen').then((l) => (wakeLock = l)).catch(() => {});
+    keepAwake();
+    document.addEventListener('visibilitychange', keepAwake);
 
-      const hole = ({ lat, lng }, meters, alpha) => {
-        const p = map.latLngToContainerPoint([lat, lng]);
-        const r = meters * pxPerM;
-        const g = ctx.createRadialGradient(p.x, p.y, r / 2, p.x, p.y, r);
-        g.addColorStop(0, `rgba(0,0,0,${alpha})`);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
-        ctx.fill();
-      };
-
-      TARGETS.forEach((t) => hole(t, 60, 0.4)); // ținte: luminate slab
-      points.forEach((p) => hole(p, 35, 1)); // parcurs: descoperit
-    }
-
-    map.on('move zoom resize', draw);
-    draw();
-
-    const unsub = onSnapshot(collection(db, 'teams', teamId, 'trail'), (qs) => {
-      points = qs.docs.map((d) => d.data());
-      draw();
-    });
+    const unsub = onSnapshot(collection(db, 'teams', teamId, 'trail'), (qs) => view.setPoints(qs.docs.map((d) => d.data())));
 
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         setError('');
         if (coords.accuracy > 40) return; // semnal prea imprecis
         const { latitude: lat, longitude: lng } = coords;
-        map.panTo([lat, lng]);
+        me.setLatLng([lat, lng]).addTo(view.map);
+        view.map.panTo([lat, lng]);
         const id = `${lat.toFixed(4)}_${lng.toFixed(4)}`;
         setDoc(doc(db, 'teams', teamId, 'trail', id), { lat, lng }).catch(() => {});
+        if (Date.now() - lastSent > 5000) {
+          lastSent = Date.now();
+          setDoc(doc(db, 'teams', teamId, 'positions', auth.currentUser.uid), { lat, lng, name, updatedAt: serverTimestamp() }).catch(() => {});
+        }
       },
       () => setError('Activează locația pentru această pagină.'),
       { enableHighAccuracy: true }
@@ -68,16 +53,18 @@ export default function MapPage() {
 
     return () => {
       navigator.geolocation.clearWatch(watch);
+      document.removeEventListener('visibilitychange', keepAwake);
+      wakeLock?.release();
       unsub();
-      map.remove();
-      fog.remove();
+      view.remove();
     };
-  }, [teamId]);
+  }, [teamId, name]);
 
   return (
     <div className="stack">
+      <Link to={`/zona/${ZONES[ZONES.length - 1].id}`} className="back">← Înapoi</Link>
       {error && <Notice tone="bad">{error}</Notice>}
-      <div ref={ref} style={{ height: '70vh',zIndex: 0 }} />
+      <div ref={ref} style={{ height: '70vh', zIndex: 0 }} />
     </div>
   );
 }

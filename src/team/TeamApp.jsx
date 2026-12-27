@@ -7,6 +7,7 @@ import Dashboard from './Dashboard.jsx';
 import ZonePage from './ZonePage.jsx';
 import TaskPage from './TaskPage.jsx';
 import QrLanding from './QrLanding.jsx';
+import MapPage from './MapPage.jsx';
 
 export default function TeamApp() {
   const { loading, team, config } = useTeam();
@@ -46,6 +47,7 @@ export default function TeamApp() {
           <Route path="/zona/:zoneId" element={<ZonePage />} />
           <Route path="/proba/:taskId" element={<TaskPage />} />
           <Route path="/qr/:code" element={<QrLanding />} />
+          <Route path="/harta" element={<MapPage />} />
           <Route path="*" element={<Dashboard />} />
         </Routes>
       </main>
@@ -85,5 +87,3 @@ function TeamHeader() {
     </header>
   );
 }
-
-<Route path="/harta" element={<MapPage />} />
