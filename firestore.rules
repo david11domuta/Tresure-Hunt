@@ -1,0 +1,201 @@
+rules_version = '2';
+
+// Break the Snooze — Firestore security rules
+//
+// Collections:
+//   admins/{uid}                      — organizer accounts (created manually in the console)
+//   config/public                     — public settings (story, cipher text, hints, ...)
+//   secret/answers                    — correct answers (admins only)
+//   qrCodes/{token}                   — valid QR tokens (admins only)
+//   users/{uid}                       — maps a device (anonymous user) to a team
+//   teams/{teamId}                    — teamId is the team join code
+//   teams/{teamId}/submissions/{task} — a team's work on each task
+//   teams/{teamId}/checks/{check}     — only writable when the answer is correct (alarm, cipher_<key>)
+//   teams/{teamId}/qr/{token}         — scanned QR codes
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function teamDoc(teamId) {
+      return get(/databases/$(database)/documents/teams/$(teamId));
+    }
+
+    function isMember(teamId) {
+      return signedIn() && request.auth.uid in teamDoc(teamId).data.memberUids;
+    }
+
+    function secret() {
+      return get(/databases/$(database)/documents/secret/answers).data;
+    }
+
+    function registrationOpen() {
+      return !exists(/databases/$(database)/documents/config/public)
+        || get(/databases/$(database)/documents/config/public).data.get('registrationOpen', true) == true;
+    }
+
+    // ---------- organizers ----------
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false; // managed from the Firebase console
+    }
+
+    // ---------- configuration ----------
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /secret/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /qrCodes/{token} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------- device -> team mapping ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin() || (
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['teamId', 'joinedAt'])
+        && request.resource.data.teamId is string
+        && request.auth.uid in getAfter(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.memberUids
+      );
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // ---------- teams ----------
+    match /teams/{teamId} {
+      // Knowing the team code is what lets you see/join the team.
+      allow get: if signedIn();
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && registrationOpen()
+        && teamId.size() >= 4 && teamId.size() <= 10
+        && request.resource.data.keys().hasOnly(['name', 'members', 'memberUids', 'unlockedZone', 'symbols', 'createdAt', 'createdBy'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.members is list
+        && request.resource.data.members.size() >= 4
+        && request.resource.data.members.size() <= 6
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.unlockedZone == 0
+        && request.resource.data.symbols == []
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Joining: a device may only append its own uid.
+      // The SDK can re-send a write that already committed (e.g. after a connection restart),
+      // so re-sends of a member's own registration/join must be accepted as no-ops.
+      allow update: if isAdmin() || (
+        signedIn() && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+            && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+            && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+            && request.resource.data.memberUids.size() <= 30
+            && request.auth.uid in request.resource.data.memberUids
+          )
+          || (
+            request.auth.uid in resource.data.memberUids
+            && request.resource.data.diff(resource.data).affectedKeys().size() == 0
+          )
+          || (
+            request.auth.uid == resource.data.createdBy
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdAt'])
+          )
+        )
+      );
+
+      allow delete: if isAdmin();
+
+      // ----- submissions -----
+      function reviewFields() {
+        return ['points', 'feedback', 'reviewedAt', 'reviewedBy'];
+      }
+
+      function teamStatus() {
+        return request.resource.data.status in ['in_progress', 'submitted'];
+      }
+
+      // Timestamps that a team may set once but never clear or reset later (only admins can).
+      // A re-sent write within 2 minutes is accepted, because a retried serverTimestamp() gets a new value.
+      function keptIfSet(field) {
+        return !(field in resource.data)
+          || request.resource.data.get(field, null) == resource.data[field]
+          || (
+            request.resource.data.get(field, null) is timestamp
+            && resource.data[field] is timestamp
+            && request.resource.data[field] < resource.data[field] + duration.value(2, 'm')
+          );
+      }
+
+      match /submissions/{taskId} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create: if isAdmin() || (
+          isMember(teamId)
+          && teamStatus()
+          && !request.resource.data.keys().hasAny(reviewFields())
+        );
+        allow update: if isAdmin() || (
+          isMember(teamId)
+          && resource.data.status != 'approved'
+          && teamStatus()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reviewFields())
+          && keptIfSet('activatedAt')
+          && keptIfSet('disarmedAt')
+        );
+        allow delete: if isAdmin();
+      }
+
+      // ----- answer checks: the write only succeeds if the answer is right -----
+      match /checks/{checkId} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create, update: if isAdmin() || (
+          isMember(teamId) && (
+            (checkId == 'alarm' && request.resource.data.code == secret().alarmCode)
+            // one doc per code: checks/cipher_<key>, text must equal the secret answer for that key
+            || (
+              checkId == 'cipher_' + request.resource.data.key
+              && request.resource.data.text == secret().cipherAnswers[request.resource.data.key]
+            )
+          )
+        );
+        allow delete: if isAdmin();
+      }
+
+      // ----- scanned QR codes -----
+      match /qr/{token} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create: if isMember(teamId)
+          && exists(/databases/$(database)/documents/qrCodes/$(token))
+          && request.resource.data.index == get(/databases/$(database)/documents/qrCodes/$(token)).data.index;
+        // Re-sent scans (same code) are harmless; the index can never change.
+        allow update: if isAdmin() || (
+          isMember(teamId)
+          && request.resource.data.index == resource.data.index
+          && request.resource.data.keys().hasOnly(['index', 'scannedAt', 'scannedBy'])
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Collection-group reads for the admin dashboard
+    match /{path=**}/submissions/{taskId} {
+      allow read: if isAdmin();
+    }
+    match /{path=**}/qr/{token} {
+      allow read: if isAdmin();
+    }
+  }
+}

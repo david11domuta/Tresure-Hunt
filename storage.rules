@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Break the Snooze — Cloud Storage rules
+//   teams/{teamId}/...   photos & videos uploaded by a team
+//   public/...           reference images uploaded by organizers (e.g. "Găsește obiectivul din poză")
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    function isMember(teamId) {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/teams/$(teamId)).data.memberUids;
+    }
+
+    match /teams/{teamId}/{allPaths=**} {
+      allow read: if isMember(teamId) || isAdmin();
+      allow create, update: if isMember(teamId)
+        && request.resource.size < 600 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+      allow delete: if isMember(teamId) || isAdmin();
+    }
+
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
