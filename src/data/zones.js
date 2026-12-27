@@ -24,6 +24,19 @@ export const ROLES = {
   fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
 };
 
+/** Un membru poate avea două roluri (roles și roles2). Întoarce ce vede el în sat. */
+export function memberView(team, index) {
+  const list = [...new Set([team?.roles?.[index], team?.roles2?.[index]])].map((id) => ROLES[id]).filter(Boolean);
+  return {
+    labels: list.map((r) => r.label),
+    map: list.some((r) => r.map),
+    clues: list.some((r) => r.clues),
+    tasks: list.flatMap((r) => r.tasks),
+  };
+}
+
+export const hasRole = (team, index, id) => team?.roles?.[index] === id || team?.roles2?.[index] === id;
+
 export const COMIC_STORIES = [
   {
     id: 'samaritean',
@@ -296,11 +309,12 @@ export function teamZoneOrder(team) {
 
 /**
  * Zones unlock in the team's order. Result is indexed like ZONES. Step k of the order is open when:
- *   - it is the first step, or organizers opened step k for everyone (config.openZone), or
+ *   - it is the first step, or organizers opened step k for everyone (config.openZone)
+ *     or only for this team (team.openStage), or
  *   - (auto-unlock on) the previous step is open and the team submitted all of its tasks.
  */
 export function zoneUnlockState(team, submissions, config = {}) {
-  const globalOpen = Number(config.openZone) || 0;
+  const globalOpen = Math.max(Number(config.openZone) || 0, Number(team?.openStage) || 0);
   const autoUnlock = config.autoUnlock !== false;
   const order = teamZoneOrder(team);
   const result = ZONES.map(() => false);

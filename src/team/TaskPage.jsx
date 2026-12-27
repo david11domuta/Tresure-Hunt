@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useTeam } from './TeamContext.jsx';
-import { ROLES, TASKS_BY_ID, ZONES, teamZoneOrder } from '../data/zones.js';
+import { TASKS_BY_ID, ZONES, teamZoneOrder } from '../data/zones.js';
 import { Notice, StatusChip } from '../components/ui.jsx';
 import UploadTask from './tasks/UploadTask.jsx';
 import MemoryTask from './tasks/MemoryTask.jsx';
@@ -18,11 +18,11 @@ const COMPONENTS = {
 
 export default function TaskPage() {
   const { taskId } = useParams();
-  const { team, submissions, unlocked, role } = useTeam();
+  const { team, submissions, unlocked, view } = useTeam();
   const task = TASKS_BY_ID[taskId];
   if (!task || !unlocked[task.zoneIndex]) return <Navigate to="/" replace />;
   const zone = ZONES[task.zoneIndex];
-  if (task.zoneIndex === ZONES.length - 1 && !ROLES[role]?.tasks.includes(task.id)) {
+  if (task.zoneIndex === ZONES.length - 1 && !view.tasks.includes(task.id)) {
     return <Navigate to={`/zona/${zone.id}`} replace />;
   }
   const sub = submissions[task.id];

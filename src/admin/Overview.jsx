@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAdminData } from './AdminData.jsx';
 import { saveConfig } from './actions.js';
 import ZoneOrderSelect from './ZoneOrderSelect.jsx';
+import TargetOrderSelect from './TargetOrderSelect.jsx';
 import { Notice } from '../components/ui.jsx';
 import { QR_COUNT, ZONES, isDone, zoneUnlockState } from '../data/zones.js';
 import { errorMessage, toMillis } from '../lib/utils.js';
@@ -27,6 +28,7 @@ export default function Overview() {
               <th>Cod</th>
               <th>Membri</th>
               <th>Traseu</th>
+              <th>Ținte</th>
               {ZONES.map((z) => (
                 <th key={z.id}>{z.short}</th>
               ))}
@@ -53,6 +55,9 @@ export default function Overview() {
                   <td className="small">{(t.members || []).length}</td>
                   <td>
                     <ZoneOrderSelect team={t} />
+                  </td>
+                  <td>
+                    <TargetOrderSelect team={t} />
                   </td>
                   {ZONES.map((z, i) => {
                     const done = z.tasks.filter((task) => isDone(subs[task.id])).length;

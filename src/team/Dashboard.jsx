@@ -4,9 +4,9 @@ import { ALL_TASKS, ZONES, QR_COUNT, isDone, teamZoneOrder } from '../data/zones
 import { ProgressBar } from '../components/ui.jsx';
 
 export default function Dashboard() {
-  const { team, teamId, submissions, unlocked, qrScans, config, role } = useTeam();
+  const { team, teamId, submissions, unlocked, qrScans, config, view } = useTeam();
   const totalDone = ZONES.flatMap((z) => z.tasks).filter((t) => isDone(submissions[t.id])).length;
-  const showQr = role === 'cautator' && unlocked[2];
+  const showQr = view.tasks.includes('qr') && unlocked[2];
 
   return (
     <div className="stack-lg">

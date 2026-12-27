@@ -6,7 +6,8 @@ import { useAdminData } from './AdminData.jsx';
 import SubmissionReview from './SubmissionReview.jsx';
 import { deleteTeam, releaseMember, updateTeam } from './actions.js';
 import ZoneOrderSelect from './ZoneOrderSelect.jsx';
-import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, teamSymbols, zoneUnlockState } from '../data/zones.js';
+import TargetOrderSelect from './TargetOrderSelect.jsx';
+import { CIPHER_WORDS_PER_TEAM, ROLES, SYMBOLS_PER_TEAM, ZONES, hasRole, teamSymbols, zoneUnlockState } from '../data/zones.js';
 import { Notice } from '../components/ui.jsx';
 import { errorMessage } from '../lib/utils.js';
 
@@ -64,6 +65,33 @@ export default function TeamDetail() {
           <span>Traseul echipei</span>
           <ZoneOrderSelect team={team} />
         </label>
+        <label className="field inline">
+          <span>Ordinea țintelor</span>
+          <TargetOrderSelect team={team} />
+        </label>
+
+        <div className="row gap wrap">
+          {ZONES.map((_, step) =>
+            step === 0 ? null : (
+              <button
+                key={step}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={(Number(team.openStage) || 0) >= step}
+                onClick={() =>
+                  confirm(`Deschideți etapa ${step + 1} doar pentru ${team.name}?`) && run(() => updateTeam(team.id, { openStage: step }))
+                }
+              >
+                Deschide etapa {step + 1} doar aici
+              </button>
+            )
+          )}
+          {Number(team.openStage) > 0 && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => run(() => updateTeam(team.id, { openStage: 0 }))}>
+              Anulează deschiderea
+            </button>
+          )}
+        </div>
 
         <AssignmentSelects
           label={`Simboluri pentru „Memorie fotografică” (${SYMBOLS_PER_TEAM})`}
@@ -106,18 +134,22 @@ export default function TeamDetail() {
           {(team.members || []).map((name, i) => (
             <label key={i} className="field inline">
               <span>{name}</span>
-              <select
-                style={{ width: 'auto' }}
-                value={team.roles?.[i] || ''}
-                onChange={(e) => run(() => updateTeam(team.id, { [`roles.${i}`]: e.target.value }))}
-              >
-                <option value="">–</option>
-                {Object.entries(ROLES).map(([id, r]) => (
-                  <option key={id} value={id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
+              {['roles', 'roles2'].map((field, n) => (
+                <select
+                  key={field}
+                  aria-label={`Rolul ${n + 1} pentru ${name}`}
+                  style={{ width: 'auto' }}
+                  value={team[field]?.[i] || ''}
+                  onChange={(e) => run(() => updateTeam(team.id, { [`${field}.${i}`]: e.target.value }))}
+                >
+                  <option value="">{n === 0 ? '–' : '+ al doilea rol'}</option>
+                  {Object.entries(ROLES).map(([id, r]) => (
+                    <option key={id} value={id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              ))}
               {claims[i] ? (
                 <button
                   type="button"
@@ -135,7 +167,7 @@ export default function TeamDetail() {
             </label>
           ))}
           {Object.entries(ROLES)
-            .filter(([id]) => !Object.values(team.roles || {}).includes(id))
+            .filter(([id]) => !(team.members || []).some((_, i) => hasRole(team, i, id)))
             .map(([id, r]) => (
               <p key={id} className="small text-bad">
                 Rol neatribuit: {r.label}

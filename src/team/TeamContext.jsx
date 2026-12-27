@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
 import { randomCode } from '../lib/utils.js';
-import { zoneUnlockState } from '../data/zones.js';
+import { memberView, zoneUnlockState } from '../data/zones.js';
 
 const TeamCtx = createContext(null);
 export const useTeam = () => useContext(TeamCtx);
@@ -94,7 +94,7 @@ export function TeamProvider({ children }) {
       joinTeam,
       leaveTeam,
       memberIndex,
-      role: team?.roles?.[memberIndex] ?? null,
+      view: memberView(team, memberIndex),
       claimMember: (index) => claimMember(teamId, index),
     };
   }, [user, teamId, team, submissions, qrScans, config, memberIndex]);
