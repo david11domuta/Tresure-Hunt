@@ -1387,3 +1387,23 @@ input[type='file'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- alarma de la ținte, animată ---------- */
+.alarm-live > :not(.alarm-beam) { position: relative; }
+.alarm-beam {
+  position: fixed;
+  inset: -50vmax;
+  background: conic-gradient(transparent 0 40deg, rgba(255, 70, 70, 0.35) 70deg, transparent 100deg 220deg, rgba(255, 190, 40, 0.25) 250deg, transparent 280deg);
+  animation: alarm-spin 2.4s linear infinite;
+  pointer-events: none;
+}
+.alarm-siren { font-size: 72px; line-height: 1; animation: alarm-ring 0.6s ease-in-out infinite; }
+.alarm-live .alarm-timer { animation: alarm-pulse 1s ease-in-out infinite; }
+.alarm-live li { animation: alarm-in 0.5s ease-out both; }
+@keyframes alarm-spin { to { transform: rotate(360deg); } }
+@keyframes alarm-ring { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes alarm-pulse { 50% { transform: scale(1.15); } }
+@keyframes alarm-in { from { opacity: 0; transform: translateX(-30px); } }
+@media (prefers-reduced-motion: reduce) {
+  .alarm-live, .alarm-live * { animation: none !important; }
+}

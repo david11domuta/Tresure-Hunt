@@ -66,15 +66,17 @@ export default function TargetAlarm({ target, task, sub, canAnswer }) {
         </button>
       )}
       {open && (
-        <div className="alarm-overlay" style={{ overflowY: 'auto', justifyContent: 'flex-start' }}>
+        <div className="alarm-overlay alarm-live" style={{ justifyContent: 'flex-start' }}>
+          <div className="alarm-beam" aria-hidden />
+          <div className="alarm-siren" aria-hidden>🚨</div>
           <h2>Fă ceva cât încă mai e timp!</h2>
           {started && <div className="alarm-timer">{formatDuration((now - started) / 1000)}</div>}
           <ol style={{ textAlign: 'left' }}>
             {questions.map((q, i) => (
-              <li key={i} style={{ marginBottom: 8 }}>{q}</li>
+              <li key={i} style={{ marginBottom: 8, animationDelay: `${i * 0.25}s` }}>{q}</li>
             ))}
           </ol>
-          <form className="stack" onSubmit={submit}>
+          <form className={`stack ${error ? 'shake' : ''}`} onSubmit={submit}>
             <input
               inputMode="numeric"
               aria-label="Codul de oprire"
