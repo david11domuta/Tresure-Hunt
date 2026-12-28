@@ -8,17 +8,17 @@ import { errorMessage } from '../lib/utils.js';
 /** Opened when a QR code is scanned with the phone's own camera app. */
 export default function QrLanding() {
   const { code } = useParams();
-  const { teamId, qrScans, submissions } = useTeam();
+  const { teamId, qrScans } = useTeam();
   const [result, setResult] = useState(null);
   const ran = useRef(false);
 
   useEffect(() => {
     if (ran.current || !teamId) return;
     ran.current = true;
-    registerQrScan({ teamId, payload: code, qrScans, sub: submissions.qr })
+    registerQrScan({ teamId, payload: code, qrScans })
       .then(setResult)
       .catch((err) => setResult({ status: 'error', message: errorMessage(err) }));
-  }, [teamId, code, qrScans, submissions.qr]);
+  }, [teamId, code, qrScans]);
 
   return (
     <div className="stack-lg center-text">
@@ -33,8 +33,8 @@ export default function QrLanding() {
       {result?.status === 'invalid' && <Notice tone="bad">Acesta nu este un cod QR valid al jocului.</Notice>}
       {result?.status === 'error' && <Notice tone="bad">{result.message}</Notice>}
       {result && (
-        <Link to="/proba/qr" className="btn btn-primary btn-lg">
-          Vezi progresul codurilor QR
+        <Link to="/proba/obiective" className="btn btn-primary btn-lg">
+          Vezi fotografia de recreat
         </Link>
       )}
     </div>

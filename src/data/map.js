@@ -16,9 +16,11 @@ export function teamTargetOrder(team) {
   return valid ? order : TARGETS.map((_, i) => i);
 }
 
-/** Țintele pe care echipa le vede deja pe hartă: cele scanate și cea curentă. */
-export function visibleTargets(team, qrScans) {
-  const scanned = (i) => qrScans.some((s) => s.index === i + 1);
-  const current = teamTargetOrder(team).find((i) => !scanned(i));
-  return TARGETS.filter((_, i) => scanned(i) || i === current);
+/** Ținta curentă: prima din ordinea echipei fără poză încărcată (undefined = gata). */
+export const currentTarget = (team, files = {}) => teamTargetOrder(team).find((i) => !files[`o${i + 1}`]);
+
+/** Țintele pe care echipa le vede pe hartă: cele terminate și cea curentă. */
+export function visibleTargets(team, files = {}) {
+  const current = currentTarget(team, files);
+  return TARGETS.filter((_, i) => files[`o${i + 1}`] || i === current);
 }

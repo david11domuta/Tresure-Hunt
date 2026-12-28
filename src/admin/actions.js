@@ -29,7 +29,7 @@ export async function resetSubmission(teamId, taskId) {
     const checks = await getDocs(collection(db, 'teams', teamId, 'checks'));
     checks.forEach((d) => d.id.startsWith('cipher_') && batch.delete(d.ref));
   }
-  if (taskId === 'qr') {
+  if (taskId === 'obiective') {
     const scans = await getDocs(collection(db, 'teams', teamId, 'qr'));
     scans.forEach((d) => batch.delete(d.ref));
   }

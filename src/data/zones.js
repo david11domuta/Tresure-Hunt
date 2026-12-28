@@ -19,17 +19,16 @@ export const MEMORY_CATEGORY_COUNT = 4;
 
 // Rolurile din sat. `tasks` = probele pe care le vede rolul.
 export const ROLES = {
-  navigator: { label: '🧭 Navigator', map: true, tasks: [] },
-  pastrator: { label: '📜 Păstrătorul indiciilor', clues: true, tasks: [] },
-  descifrator: { label: '🔐 Descifrator', tasks: ['alarma'] },
-  cautator: { label: '🔳 Căutător', tasks: ['qr'] },
+  navigator: { label: '🧭 Navigator', map: true, tasks: ['obiective'] },
+  descifrator: { label: '🔐 Descifrator', tasks: ['alarma', 'obiective'] },
+  cautator: { label: '🔳 Căutător', tasks: ['obiective'] },
   fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
 };
 
 /** Ce vede un membru în sat, după rolul lui. */
 export function memberView(team, index) {
   const role = ROLES[team?.roles?.[index]];
-  return { label: role?.label, map: !!role?.map, clues: !!role?.clues, tasks: role?.tasks || [] };
+  return { label: role?.label, map: !!role?.map, tasks: role?.tasks || [] };
 }
 
 export const COMIC_STORIES = [
@@ -73,14 +72,12 @@ export const ZONES = [
         title: 'Ce ai auzit?',
         location: 'Subsol',
         headline: 'Recunoști cuvintele adevărate?',
-        intro: 'Unele citate sunt din Biblie, dar puțin schimbate. Scrieți varianta corectă.',
+        intro: 'Ascultați înregistrările și scrieți ce ați auzit.',
         rules: [
-          'Citiți cu atenție fiecare citat.',
-          'Scrieți sub el varianta corectă.',
-          'Dacă citatul este deja corect, scrieți-l la fel.',
-          'Dacă nu este din Biblie, scrieți „nu e din Biblie”.',
+          'Ascultați cu atenție fiecare înregistrare, de câte ori vreți.',
+          'Scrieți sub ea ce ați auzit.',
         ],
-        output: 'Varianta corectă pentru fiecare citat',
+        output: 'Câte un răspuns pentru fiecare înregistrare',
       },
       {
         id: 'comic',
@@ -232,45 +229,28 @@ export const ZONES = [
         rules: [
           'Apăsați butonul de activare doar când sunteți pregătiți.',
           'După activare pornește o alarmă puternică, iar cronometrul începe să curgă.',
-          'Cifrele sunt la ținte: sub fiecare cod QR scrie o cifră și a câta este în cod.',
+          'Răspundeți la întrebări: fiecare răspuns este o cifră din cod, în ordine.',
           'Introduceți codul din 4 cifre pentru a dezarma alarma.',
           'Cu cât dezarmați alarma mai repede, cu atât mai bine.',
         ],
         output: 'Codul de 4 cifre introdus',
       },
       {
-        id: 'qr',
-        type: 'qr',
-        icon: '🔳',
-        title: 'Coduri QR',
-        location: 'Sat',
-        headline: 'Puteți găsi ce s-a ascuns prin sat?',
-        intro: 'La fiecare dintre cele 4 ținte este un cod QR. Locul îl aflați din indiciile Păstrătorului și de pe harta Navigatorului.',
-        rules: [
-          'Mergeți la ținta indicată de Păstrător.',
-          'Scanați codul cu butonul „Scanează cod QR” și notați cifra scrisă sub el: e parte din codul alarmei.',
-          'Bara de progres arată câte coduri ați găsit.',
-          'Nu mutați și nu luați codurile din locul lor, ca să le poată găsi și celelalte echipe.',
-        ],
-        output: '4 coduri scanate',
-      },
-      {
         id: 'obiective',
-        type: 'upload',
-        icon: '🏛️',
-        title: 'Găsește obiectivul din poză',
+        type: 'targets',
+        icon: '🎯',
+        title: 'Ținte și poze',
         location: 'Sat',
-        headline: 'Recunoașteți locurile din sat doar dintr-o fotografie?',
-        intro:
-          'Veți primi 4 fotografii cu 4 obiective diferite din sat. Misiunea voastră este să le găsiți și să vă fotografiați acolo, într-o ipostază cât se poate de leneșă.',
+        headline: 'Puteți recrea fotografia exact din același loc?',
+        intro: 'Urmați harta până la țintă, găsiți codul QR, scanați-l și recreați fotografia care apare.',
         rules: [
-          'Identificați obiectivul din fiecare fotografie și mergeți la el.',
-          'Faceți câte o fotografie la fiecare obiectiv, din același unghi, dacă se poate.',
-          'Persoana din fotografie trebuie să aibă o poză de lenevire: în pat, dormind în picioare, tolănită pe o bancă etc.',
-          'Încărcați fiecare fotografie în dreptul obiectivului corespunzător.',
+          'Mergeți la ținta de pe harta Navigatorului.',
+          'Găsiți și scanați codul QR. Nu îl mutați.',
+          'Recreați fotografia din același unghi, cu voi în ea, și încărcați-o.',
+          'Ținta următoare apare după încărcare.',
         ],
-        output: '4 fotografii, câte una pentru fiecare obiectiv',
-        slots: [1, 2, 3, 4].map((n) => photo(`o${n}`, `Obiectivul ${n}`, { referenceIndex: n - 1 })),
+        output: '4 fotografii, câte una la fiecare țintă',
+        slots: [1, 2, 3, 4].map((n) => photo(`o${n}`, `Poza de la ținta ${n}`, { referenceIndex: n - 1 })),
       },
     ],
   },

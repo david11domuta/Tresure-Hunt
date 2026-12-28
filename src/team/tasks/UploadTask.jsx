@@ -112,7 +112,7 @@ export default function UploadTask({ task, sub, locked }) {
   );
 }
 
-function FileSlot({ teamId, task, slot, sub, file, disabled, lockedReason, reference, referenceMissing }) {
+export function FileSlot({ teamId, task, slot, sub, file, disabled, lockedReason, reference, referenceMissing }) {
   const inputRef = useRef(null);
   const uploadTaskRef = useRef(null);
   const [progress, setProgress] = useState(null);

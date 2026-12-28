@@ -50,6 +50,19 @@ function RegisterForm({ onBack }) {
   const filled = members.map((m) => m.trim()).filter(Boolean);
   const valid = name.trim().length >= 2 && filled.length >= MIN && filled.length <= MAX;
 
+  function onEnter(e) {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const form = e.currentTarget;
+    const inputs = () => [...form.querySelectorAll('input')];
+    const i = inputs().indexOf(e.target);
+    if (inputs()[i + 1]) inputs()[i + 1].focus();
+    else if (e.target.value.trim() && members.length < MAX) {
+      setMembers([...members, '']);
+      setTimeout(() => inputs()[i + 1]?.focus(), 0);
+    } else form.querySelector('.btn-primary')?.focus();
+  }
+
   async function submit(e) {
     e.preventDefault();
     if (!valid) return;
@@ -64,7 +77,7 @@ function RegisterForm({ onBack }) {
   }
 
   return (
-    <form className="card stack" onSubmit={submit}>
+    <form className="card stack" onSubmit={submit} onKeyDown={onEnter}>
       <h2>Echipă nouă</h2>
       <label className="field">
         <span>Numele echipei</span>

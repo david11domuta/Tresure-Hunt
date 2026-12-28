@@ -48,8 +48,7 @@ export default function Settings() {
         cu obiective. Zonele se deschid din pagina Echipe.
       </Notice>
       <GeneralSettings config={config} />
-      <ClueSettings config={config} />
-      <QuoteSettings config={config} secret={secret} />
+      <AudioSettings config={config} secret={secret} />
       <CipherSettings secret={secret} />
       <WaldoSettings config={config} />
       <AlarmSettings config={config} secret={secret} />
@@ -92,56 +91,47 @@ function GeneralSettings({ config }) {
   );
 }
 
-function ClueSettings({ config }) {
-  const [clues, setClues] = useState(() => TARGETS.map((_, i) => config.clues?.[i] || ''));
+function AudioSettings({ config, secret }) {
+  const [audios, setAudios] = useState(() => Array.from({ length: 5 }, (_, i) => config.audios?.[i] || { url: '' }));
+  const [answers, setAnswers] = useState(() => Array.from({ length: 5 }, (_, i) => secret.quoteAnswers?.[i] || ''));
+  const [uploading, setUploading] = useState(null);
   const [state, run] = useSaver();
+
+  async function upload(i, file) {
+    setUploading(i);
+    try {
+      const r = ref(storage, `public/audio/${i + 1}-${Date.now()}-${file.name}`);
+      await uploadBytes(r, file, { contentType: file.type || 'audio/mpeg' });
+      const url = await getDownloadURL(r);
+      const next = audios.map((a, j) => (j === i ? { url, name: file.name } : a));
+      setAudios(next);
+      await saveConfig({ audios: next });
+    } catch (err) {
+      alert(errorMessage(err));
+    }
+    setUploading(null);
+  }
+
   return (
     <section className="card stack">
-      <h2 className="card-title">Indicii pentru Păstrător</h2>
-      {clues.map((c, i) => (
-        <label key={i} className="field">
-          <span>Indiciul {i + 1} (ținta {i + 1} de pe hartă)</span>
-          <textarea rows={2} value={c} onChange={(e) => setClues(clues.map((x, j) => (j === i ? e.target.value : x)))} />
-        </label>
+      <h2 className="card-title">Ce ai auzit: înregistrări audio</h2>
+      {audios.map((a, i) => (
+        <div key={i} className="field stack-sm">
+          <b>Audio {i + 1}</b>
+          {a.url && <audio controls preload="none" src={a.url} />}
+          <input type="file" accept="audio/*" aria-label={`Audio ${i + 1}`} disabled={uploading !== null} onChange={(e) => e.target.files?.[0] && upload(i, e.target.files[0])} />
+          {uploading === i && <span className="small muted">Se încarcă...</span>}
+          <input placeholder="Răspunsul corect" value={answers[i]} onChange={(e) => setAnswers(answers.map((x, j) => (j === i ? e.target.value : x)))} />
+        </div>
       ))}
-      <SaveRow state={state} onClick={() => run(() => saveConfig({ clues }))} />
-    </section>
-  );
-}
-
-function QuoteSettings({ config, secret }) {
-  const [text, setText] = useState(() => (config.quotes || []).map((q, i) => `${q} | ${secret.quoteAnswers?.[i] || ''}`).join('\n'));
-  const [state, run] = useSaver();
-  const rows = text
-    .split('\n')
-    .map((line) => line.split('|').map((x) => x.trim()))
-    .filter(([shown]) => shown);
-  const missing = rows.filter(([, correct]) => !correct).length;
-
-  return (
-    <section className="card stack">
-      <h2 className="card-title">Ce ai auzit: citate</h2>
-      <p className="muted small">
-        Câte un citat pe linie: <code>citatul arătat | varianta corectă</code>. Echipele văd doar partea din stânga.
-      </p>
-      <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} />
-      {missing > 0 && <Notice tone="warn">{missing} linii nu au varianta corectă după „|”.</Notice>}
-      <SaveRow
-        state={state}
-        onClick={() =>
-          run(async () => {
-            await saveSecret({ quoteAnswers: rows.map(([, correct]) => correct || '') });
-            await saveConfig({ quotes: rows.map(([shown]) => shown) });
-          })
-        }
-      />
+      <SaveRow state={state} label="Salvează răspunsurile" onClick={() => run(() => saveSecret({ quoteAnswers: answers }))} />
     </section>
   );
 }
 
 function CipherSettings({ secret }) {
   const { teams } = useAdminData();
-  const initial = (secret.cipherWords || []).map((w) => w.name).join('\n');
+  const initial = (secret.cipherWords || []).map((w) => w.name).join('\n') || 'Ascult\nGlas\nPăstor\nCrede\nLumină';
   const [text, setText] = useState(initial);
   const [state, run] = useSaver();
   const [assignState, runAssign] = useSaver();
@@ -239,8 +229,8 @@ function WaldoSettings({ config }) {
 }
 
 function AlarmSettings({ config, secret }) {
-  const [code, setCode] = useState(secret.alarmCode || '');
-  const [hint, setHint] = useState(config.alarmHint || '');
+  const [code, setCode] = useState(secret.alarmCode || '3567');
+  const [hint, setHint] = useState(config.alarmHint || '1. Câte zile a stat Iona în pântecele peștelui? 2. Câte pietre și-a ales David? 3. În câte zile a făcut Dumnezeu cerul și pământul? 4. Câtor biserici le scrie Ioan în Apocalipsa?');
   const [state, run] = useSaver();
   return (
     <section className="card stack">
@@ -274,7 +264,7 @@ function QrSettings({ secret }) {
   return (
     <section className="card stack">
       <h2 className="card-title">Coduri QR</h2>
-      <p className="muted small">Câte un cod pentru fiecare țintă. Indiciile sunt cele de la „Indicii pentru Păstrător”.</p>
+      <p className="muted small">Câte un cod pentru fiecare țintă: codul #1 se pune la ținta 1. Se pot genera și printa înainte să încărcați pozele.</p>
       <div className="row gap wrap">
         <SaveRow
           state={genState}
@@ -314,11 +304,11 @@ function ObjectiveSettings({ config }) {
 
   return (
     <section className="card stack">
-      <h2 className="card-title">Găsește obiectivul din poză: cele 4 poze de referință</h2>
+      <h2 className="card-title">Pozele de la ținte (se pot încărca oricând)</h2>
       <div className="objective-grid">
         {items.map((it, i) => (
           <div key={i} className="objective-item stack-sm">
-            <b>Obiectivul {i + 1}</b>
+            <b>Poza ținta {i + 1}</b>
             {it.url ? <img src={it.url} alt="" /> : <div className="placeholder">fără poză</div>}
             <input type="file" accept="image/*" disabled={uploading !== null} onChange={(e) => e.target.files?.[0] && upload(i, e.target.files[0])} />
             {uploading === i && <span className="small muted">Se încarcă...</span>}

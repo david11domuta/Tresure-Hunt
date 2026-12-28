@@ -108,7 +108,7 @@ export default function SubmissionReview({ team, taskId, sub, showTeam = false }
 function Details({ task, sub, team, secret, config, qrScans }) {
   const a = sub.answers || {};
 
-  if (task.type === 'upload') {
+  if (task.type === 'upload' || task.type === 'targets') {
     const story = task.stories?.find((st) => st.id === a.story);
     return (
       <div className="stack-sm">
@@ -154,9 +154,9 @@ function Details({ task, sub, team, secret, config, qrScans }) {
           </tr>
         </thead>
         <tbody>
-          {(config.quotes || []).map((quote, i) => (
+          {(config.audios || []).map((quote, i) => quote.url && (
             <tr key={i}>
-              <td>{quote}</td>
+              <td>Audio {i + 1}</td>
               <td>{a.texts?.[i] || '–'}</td>
               <td>{secret.quoteAnswers?.[i] || '?'}</td>
             </tr>
@@ -233,7 +233,7 @@ function suggestPoints(task, sub, team, secret, qrScans) {
   if (!sub) return null;
   const a = sub.answers || {};
   if (task.type === 'quotes') {
-    return (secret.quoteAnswers || []).filter((c, i) => compactAnswer(a.texts?.[i] || '') === compactAnswer(c)).length * 2;
+    return (secret.quoteAnswers || []).filter((c, i) => c && compactAnswer(a.texts?.[i] || '') === compactAnswer(c)).length * 2;
   }
   if (task.type === 'cipher') {
     return (team.cipherCodes || []).filter((c) => a.words?.[c.key]?.correct).length * 2;

@@ -6,14 +6,14 @@ import UploadTask from './tasks/UploadTask.jsx';
 import QuotesTask from './tasks/QuotesTask.jsx';
 import CipherTask from './tasks/CipherTask.jsx';
 import AlarmTask from './tasks/AlarmTask.jsx';
-import QrTask from './tasks/QrTask.jsx';
+import TargetsTask from './tasks/TargetsTask.jsx';
 
 const COMPONENTS = {
   upload: UploadTask,
   quotes: QuotesTask,
   cipher: CipherTask,
   alarm: AlarmTask,
-  qr: QrTask,
+  targets: TargetsTask,
 };
 
 export default function TaskPage() {

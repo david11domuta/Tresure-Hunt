@@ -37,7 +37,7 @@ export async function saveSubmission(teamId, taskId, current, data = {}) {
       status,
       updatedAt: serverTimestamp(),
       updatedBy: auth.currentUser?.uid || null,
-      ...(status === 'submitted' ? { submittedAt: serverTimestamp() } : {}),
+      ...(status === 'submitted' && current?.status !== 'submitted' ? { submittedAt: serverTimestamp() } : {}),
     },
     { merge: true }
   );

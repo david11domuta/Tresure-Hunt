@@ -7,7 +7,7 @@ import { useTeam } from './TeamContext.jsx';
 import { createFogMap } from '../components/fogMap.js';
 import { Notice } from '../components/ui.jsx';
 import { ZONES } from '../data/zones.js';
-import { TARGETS, teamTargetOrder, visibleTargets } from '../data/map.js';
+import { TARGETS, currentTarget, visibleTargets } from '../data/map.js';
 
 export default function MapPage() {
   const { view, unlocked } = useTeam();
@@ -16,7 +16,8 @@ export default function MapPage() {
 }
 
 function NavigatorMap() {
-  const { teamId, team, memberIndex, qrScans } = useTeam();
+  const { teamId, team, memberIndex, submissions } = useTeam();
+  const files = submissions.obiective?.files;
   const name = team.members[memberIndex];
   const ref = useRef(null);
   const [error, setError] = useState('');
@@ -83,9 +84,9 @@ function NavigatorMap() {
   }, [teamId, name]);
 
   // următoarea țintă apare după ce e scanat codul celei curente
-  useEffect(() => fogRef.current.setTargets(visibleTargets(team, qrScans)), [team, qrScans]);
+  useEffect(() => fogRef.current.setTargets(visibleTargets(team, files)), [team, files]);
 
-  const nextTarget = TARGETS[teamTargetOrder(team).find((i) => !qrScans.some((s) => s.index === i + 1))];
+  const nextTarget = TARGETS[currentTarget(team, files)];
 
   function showTarget() {
     follow.current = false;

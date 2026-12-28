@@ -11,7 +11,7 @@ import { errorMessage, formatTime, toMillis } from '../lib/utils.js';
 const withTeam = (qs) => qs.docs.map((d) => ({ teamId: d.ref.parent.parent.id, id: d.id, ...d.data() }));
 
 export default function MapAdmin() {
-  const { teams, qrScans } = useAdminData();
+  const { teams, qrScans, byTeam } = useAdminData();
   const ref = useRef(null);
   const view = useRef(null);
   const layer = useRef(null);
@@ -69,9 +69,9 @@ export default function MapAdmin() {
   useEffect(() => {
     view.current.setFog(fog);
     const team = teams.find((t) => t.id === teamId);
-    view.current.setTargets(team ? visibleTargets(team, qrScans.filter((q) => q.teamId === teamId)) : TARGETS);
+    view.current.setTargets(team ? visibleTargets(team, byTeam[teamId]?.obiective?.files) : TARGETS);
     view.current.setPoints(trail.filter((p) => p.teamId === teamId));
-  }, [fog, trail, teamId, teams, qrScans]);
+  }, [fog, trail, teamId, teams, byTeam]);
 
   useEffect(() => {
     layer.current.clearLayers();

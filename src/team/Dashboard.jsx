@@ -6,7 +6,7 @@ import { ProgressBar } from '../components/ui.jsx';
 export default function Dashboard() {
   const { team, teamId, submissions, unlocked, qrScans, config, view } = useTeam();
   const totalDone = ZONES.flatMap((z) => z.tasks).filter((t) => isDone(submissions[t.id])).length;
-  const showQr = view.tasks.includes('qr') && unlocked[2];
+  const showQr = view.tasks.includes('obiective') && unlocked[2];
 
   return (
     <div className="stack-lg">
@@ -24,7 +24,7 @@ export default function Dashboard() {
       </section>
 
       {showQr && (
-        <Link to="/proba/qr" className="card qr-card">
+        <Link to="/proba/obiective" className="card qr-card">
           <div className="row between">
             <b>🔳 Coduri QR găsite</b>
             <span className="muted">Sat</span>

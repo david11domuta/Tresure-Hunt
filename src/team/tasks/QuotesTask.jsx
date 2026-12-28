@@ -7,13 +7,13 @@ import { errorMessage } from '../../lib/utils.js';
 /** Citate puse de organizatori; echipa scrie varianta corectă pentru fiecare. */
 export default function QuotesTask({ task, sub, locked }) {
   const { teamId, config } = useTeam();
-  const quotes = config.quotes || [];
+  const audios = (config.audios || []).map((a, i) => ({ ...a, i })).filter((a) => a.url);
   const saved = sub?.answers?.texts || {};
   const [typed, setTyped] = useState({}); // doar ce s-a scris pe telefonul acesta
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const value = (i) => typed[i] ?? saved[i] ?? '';
-  const complete = quotes.length > 0 && quotes.every((_, i) => value(i).trim());
+  const complete = audios.length > 0 && audios.every((a) => value(a.i).trim());
   const isSubmitted = sub?.status === 'submitted' || sub?.status === 'approved';
 
   async function save(extra = {}) {
@@ -32,26 +32,25 @@ export default function QuotesTask({ task, sub, locked }) {
     setBusy(false);
   }
 
-  if (quotes.length === 0) {
+  if (audios.length === 0) {
     return (
       <section className="card">
-        <Notice tone="warn">Organizatorii nu au adăugat încă citatele. Reveniți în curând.</Notice>
+        <Notice tone="warn">Organizatorii nu au adăugat încă înregistrările. Reveniți în curând.</Notice>
       </section>
     );
   }
 
   return (
     <form className="card stack" onSubmit={submit}>
-      {quotes.map((quote, i) => (
+      {audios.map(({ i, url }) => (
         <label key={i} className="field">
-          <span>
-            {i + 1}. „{quote}”
-          </span>
+          <span>Audio {i + 1}</span>
+          <audio controls preload="none" src={url} style={{ width: '100%' }} />
           <textarea
             rows={3}
             value={value(i)}
             disabled={locked}
-            placeholder="Varianta corectă"
+            placeholder="Ce ați auzit"
             onChange={(e) => setTyped({ ...typed, [i]: e.target.value })}
             onBlur={() => typed[i] !== undefined && typed[i] !== saved[i] && save()}
           />
