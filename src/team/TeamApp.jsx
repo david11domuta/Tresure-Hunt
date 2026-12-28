@@ -40,6 +40,23 @@ export default function TeamApp() {
 
   if (team.members[memberIndex] == null) return <ChooseName />;
 
+  // până nu deschide organizatorul jocul, echipele văd doar pagina de așteptare
+  if (config.gameOpen !== true) {
+    return (
+      <div className="page center stack center-text">
+        <Logo />
+        <div className="big-emoji">⏳</div>
+        <h1>Așteptați startul</h1>
+        <p>
+          Echipa <b>{team.name}</b> este pregătită. Jocul pornește când dau drumul organizatorii.
+        </p>
+        <p className="muted small">Codul echipei, pentru colegi:</p>
+        <p className="team-code">{team.id}</p>
+        {config.announcement && <div className="announcement">📣 {config.announcement}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className="shell">
       <TeamHeader />

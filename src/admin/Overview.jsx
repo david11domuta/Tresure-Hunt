@@ -18,6 +18,7 @@ export default function Overview() {
         <h1>Echipe ({teams.length})</h1>
         <p className="muted small">Actualizare în timp real</p>
       </div>
+      <GameGate open={config.gameOpen === true} />
       <ZoneControl config={config} />
       {teams.length === 0 && <p className="muted">Nicio echipă înregistrată încă.</p>}
       <div className="table-wrap">
@@ -86,6 +87,22 @@ export default function Overview() {
         </table>
       </div>
     </div>
+  );
+}
+
+/** Cât timp jocul e închis, telefoanele echipelor arată doar pagina de așteptare. */
+function GameGate({ open }) {
+  function toggle() {
+    if (!confirm(open ? 'Închideți jocul? Echipele revin la pagina de așteptare.' : 'Dați drumul jocului pentru toate echipele?')) return;
+    saveConfig({ gameOpen: !open }).catch((err) => alert(errorMessage(err)));
+  }
+  return (
+    <section className="card stack">
+      <h2 className="card-title">{open ? '🔓 Jocul este deschis' : '⏳ Echipele așteaptă'}</h2>
+      <button className={`btn btn-lg ${open ? 'btn-ghost' : 'btn-primary'}`} onClick={toggle}>
+        {open ? 'Închide jocul' : 'Dă drumul jocului'}
+      </button>
+    </section>
   );
 }
 
