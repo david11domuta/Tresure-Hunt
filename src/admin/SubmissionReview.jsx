@@ -154,11 +154,18 @@ function Details({ task, sub, team, secret, config, qrScans }) {
           </tr>
         </thead>
         <tbody>
-          {(config.audios || []).map((quote, i) => quote.url && (
+          {(config.quotes || []).map((quote, i) => (
             <tr key={i}>
-              <td>Audio {i + 1}</td>
+              <td>{quote}</td>
               <td>{a.texts?.[i] || '–'}</td>
               <td>{secret.quoteAnswers?.[i] || '?'}</td>
+            </tr>
+          ))}
+          {(config.audios || []).map((x, i) => x.url && (
+            <tr key={`a${i}`}>
+              <td>Audio {i + 1}</td>
+              <td>{a.texts?.[`a${i}`] || '–'}</td>
+              <td>{secret.audioAnswers?.[i] || '?'}</td>
             </tr>
           ))}
         </tbody>
@@ -233,7 +240,8 @@ function suggestPoints(task, sub, team, secret, qrScans) {
   if (!sub) return null;
   const a = sub.answers || {};
   if (task.type === 'quotes') {
-    return (secret.quoteAnswers || []).filter((c, i) => c && compactAnswer(a.texts?.[i] || '') === compactAnswer(c)).length * 2;
+    return (secret.quoteAnswers || []).filter((c, i) => c && compactAnswer(a.texts?.[i] || '') === compactAnswer(c)).length * 2
+      + (secret.audioAnswers || []).filter((c, i) => c && compactAnswer(a.texts?.[`a${i}`] || '') === compactAnswer(c)).length * 2;
   }
   if (task.type === 'cipher') {
     return (team.cipherCodes || []).filter((c) => a.words?.[c.key]?.correct).length * 2;

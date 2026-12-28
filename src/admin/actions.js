@@ -32,6 +32,7 @@ export async function resetSubmission(teamId, taskId) {
   if (taskId === 'obiective') {
     const scans = await getDocs(collection(db, 'teams', teamId, 'qr'));
     scans.forEach((d) => batch.delete(d.ref));
+    [0, 1, 2, 3].forEach((i) => batch.delete(doc(db, 'teams', teamId, 'checks', `alarm_${i}`)));
   }
   await batch.commit();
 }

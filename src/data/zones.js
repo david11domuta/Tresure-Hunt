@@ -9,8 +9,10 @@
 //   qr      – "Coduri QR": 5 hidden QR codes, progress bar + hints
 
 // Câte un cod QR la fiecare țintă din map.js (codul #n = ținta n).
-export const QR_COUNT = 4;
-export const TARGET_POINTS = 10; // puncte pentru fiecare țintă scanată
+export const QR_COUNT = 8; // 1–4: codul cu poza, 5–8: codul cu alarma (ținta = n - 4)
+export const TARGET_POINTS = 5;
+/** Numărul afișat: ținta.1 = alarma, ținta.2 = poza (ex. 2.1, 2.2). */
+export const qrLabel = (index) => `${((index - 1) % 4) + 1}.${index > 4 ? 1 : 2}`; // puncte pentru fiecare țintă scanată
 export const SYMBOLS_PER_TEAM = 5;
 export const CIPHER_WORDS_PER_TEAM = 5;
 export const MEMORY_VIDEO_COUNT = 5;
@@ -20,8 +22,8 @@ export const MEMORY_CATEGORY_COUNT = 4;
 // Rolurile din sat. `tasks` = probele pe care le vede rolul.
 export const ROLES = {
   navigator: { label: '🧭 Navigator', map: true, tasks: ['obiective'] },
-  descifrator: { label: '🔐 Descifrator', tasks: ['alarma', 'obiective'] },
-  cautator: { label: '🔳 Căutător', tasks: ['obiective'] },
+  descifrator: { label: '🔐 Descifrator', tasks: ['obiective'] },
+  cautator: { label: '🔳 Scanare QR', tasks: ['obiective'] },
   fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
 };
 
@@ -69,22 +71,25 @@ export const ZONES = [
         id: 'memorie',
         type: 'quotes',
         icon: '👂',
-        title: 'Ce ai auzit?',
-        location: 'Subsol',
+        title: 'Ce vezi e real?',
+        location: 'Parter',
         headline: 'Recunoști cuvintele adevărate?',
-        intro: 'Ascultați înregistrările și scrieți ce ați auzit.',
+        intro: 'Unele citate sunt din Biblie, dar puțin schimbate. Scrieți varianta corectă.',
         rules: [
-          'Ascultați cu atenție fiecare înregistrare, de câte ori vreți.',
-          'Scrieți sub ea ce ați auzit.',
+          'Citiți cu atenție fiecare citat.',
+          'Scrieți sub el varianta corectă.',
+          'Dacă citatul este deja corect, scrieți-l la fel.',
+          'Dacă nu este din Biblie, scrieți „nu e din Biblie”.',
+          'Dacă există și înregistrări audio, scrieți ce ați auzit.',
         ],
-        output: 'Câte un răspuns pentru fiecare înregistrare',
+        output: 'Câte un răspuns pentru fiecare citat',
       },
       {
         id: 'comic',
         type: 'upload',
         icon: '📸',
         title: 'Comic Page',
-        location: 'Sala 1',
+        location: 'Sala Mesaj',
         headline: 'Poți transforma o istorisire biblică într-o bandă desenată folosind doar fotografii?',
         intro:
           'Fiecare echipă va trebui să aleagă și să interpreteze o istorisire din Biblie, transformând-o într-o poveste vizuală, realizată prin fotografii.',
@@ -109,7 +114,7 @@ export const ZONES = [
         type: 'upload',
         icon: '🔎',
         title: 'Find Waldo',
-        location: 'Sala mare',
+        location: 'Cabana',
         headline: 'Ai ochi de detectiv? Poți găsi personajul ascuns printre zeci de alte personaje?',
         intro:
           'Misiunea voastră este să îl găsiți pe Waldo, care este ascuns într-un anumit loc, și să realizați o fotografie de echipă în care să apăreți cu toții alături de el.',
@@ -129,14 +134,13 @@ export const ZONES = [
         type: 'cipher',
         icon: '🔐',
         title: 'Cod numeric',
-        location: 'Sala 4',
+        location: 'Etaj',
         headline: 'Poți descifra un mesaj secret folosindu-ți logica și atenția?',
         intro:
           'Fiecare echipă va primi un cod numeric misterios, în spatele căruia se ascunde un cuvânt secret. Misiunea voastră este să descoperiți ce cuvânt reprezintă acel cod.',
         rules: [
-          'Veți primi un cod format din mai multe cifre.',
-          'Folosindu-vă de indiciile și logica voastră, va trebui să descifrați codul numeric.',
-          'Fiecare cifră sau combinație de cifre poate reprezenta o literă.',
+          'Veți primi 5 coduri, fiecare ascunzând un cuvânt.',
+          'Va trebui să descifrați codul numeric.',
           'După ce descoperiți sistemul de codificare, încercați să identificați cuvântul ascuns.',
           'Introduceți răspunsul final în aplicație.',
         ],
@@ -172,6 +176,24 @@ export const ZONES = [
         slots: ['A', 'S', 'C', 'U', 'L', 'T'].map((l, i) =>
           photo(`l${i + 1}`, `Litera ${l}`, { letter: l, lockedHint: 'Încărcați întâi litera anterioară.' })
         ),
+      },
+      {
+        id: 'glasul',
+        type: 'upload',
+        icon: '🐑',
+        title: 'Glasul Păstorului',
+        location: 'Curte',
+        headline: 'Mai recunoști glasul bun când toți strigă în jur?',
+        intro: '„Oile Mele ascultă glasul Meu” (Ioan 10:27). Un coleg legat la ochi trebuie să ajungă la țintă ascultând un singur glas.',
+        rules: [
+          'Un membru este legat la ochi.',
+          'Un singur coechipier îl ghidează prin voce.',
+          'Ceilalți strigă indicații greșite.',
+          'Fără atingeri. Alegeți un loc fără trepte și obstacole periculoase.',
+          'Filmați traseul și încărcați videoclipul.',
+        ],
+        output: '1 videoclip',
+        slots: [video('video', 'Videoclipul probei')],
       },
       {
         id: 'ceasuri',
@@ -210,46 +232,29 @@ export const ZONES = [
         rules: [
           'Folosiți-vă corpurile pentru a forma un ceas: cadranul, limbile, cifrele.',
           'Fotografia trebuie făcută în sat, într-un loc luminat.',
-          'Toți membrii echipei trebuie să facă parte din ceas și să fie vizibili în fotografie.',
-          'Folosiți temporizatorul camerei.',
+          'În ceas trebuie să apară toți membrii echipei, în afară de fotograf.',
           'Fotografia trebuie încărcată în aplicație pentru validare.',
         ],
-        output: '1 fotografie cu toată echipa',
+        output: '1 fotografie cu echipa, făcută de fotograf',
         slots: [photo('photo', 'Fotografia de grup')],
-      },
-      {
-        id: 'alarma',
-        type: 'alarm',
-        icon: '🚨',
-        title: 'Dezarmează alarma',
-        location: 'Sat',
-        headline: 'Puteți opri alarma înainte să vă scoată din minți?',
-        intro:
-          'La activare, telefonul vostru va porni o alarmă de urgență. Singura cale de a o opri este un cod din 4 cifre, ascuns prin sat.',
-        rules: [
-          'Apăsați butonul de activare doar când sunteți pregătiți.',
-          'După activare pornește o alarmă puternică, iar cronometrul începe să curgă.',
-          'Răspundeți la întrebări: fiecare răspuns este o cifră din cod, în ordine.',
-          'Introduceți codul din 4 cifre pentru a dezarma alarma.',
-          'Cu cât dezarmați alarma mai repede, cu atât mai bine.',
-        ],
-        output: 'Codul de 4 cifre introdus',
       },
       {
         id: 'obiective',
         type: 'targets',
         icon: '🎯',
-        title: 'Ținte și poze',
+        title: 'Fă ceva cât încă mai e timp',
         location: 'Sat',
-        headline: 'Puteți recrea fotografia exact din același loc?',
-        intro: 'Urmați harta până la țintă, găsiți codul QR, scanați-l și recreați fotografia care apare.',
+        headline: 'Puteți opri alarma și prinde momentul?',
+        intro: 'La fiecare țintă sunt două coduri QR: primul pornește o alarmă, al doilea vă arată fotografia de recreat.',
         rules: [
           'Mergeți la ținta de pe harta Navigatorului.',
-          'Găsiți și scanați codul QR. Nu îl mutați.',
-          'Recreați fotografia din același unghi, cu voi în ea, și încărcați-o.',
-          'Ținta următoare apare după încărcare.',
+          'Cel cu rolul Scanare QR scanează codul alarmei (1.1, 2.1 etc.).',
+          'Activați alarma și răspundeți la întrebări: fiecare răspuns este o cifră din codul de oprire.',
+          'Scanați codul pozei (1.2, 2.2 etc.) ca să primiți fotografia.',
+          'Fotograful face fotografia cu echipa, din același unghi. Creativitatea se punctează.',
+          'După încărcare apare ținta următoare. Nu mutați codurile QR.',
         ],
-        output: '4 fotografii, câte una la fiecare țintă',
+        output: '4 alarme oprite și 4 fotografii',
         slots: [1, 2, 3, 4].map((n) => photo(`o${n}`, `Poza de la ținta ${n}`, { referenceIndex: n - 1 })),
       },
     ],

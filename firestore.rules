@@ -163,7 +163,7 @@ service cloud.firestore {
         allow read: if isMember(teamId) || isAdmin();
         allow create, update: if isAdmin() || (
           isMember(teamId) && (
-            (checkId == 'alarm' && request.resource.data.code == secret().alarmCode)
+            (checkId.matches('alarm_[0-3]') && request.resource.data.code == secret().alarmCodes[checkId])
             // one doc per code: checks/cipher_<key>, text must equal the secret answer for that key
             || (
               checkId == 'cipher_' + request.resource.data.key

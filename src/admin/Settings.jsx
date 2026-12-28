@@ -48,10 +48,11 @@ export default function Settings() {
         cu obiective. Zonele se deschid din pagina Echipe.
       </Notice>
       <GeneralSettings config={config} />
+      <QuoteSettings config={config} secret={secret} />
       <AudioSettings config={config} secret={secret} />
       <CipherSettings secret={secret} />
       <WaldoSettings config={config} />
-      <AlarmSettings config={config} secret={secret} />
+      <TargetAlarmSettings config={config} secret={secret} />
       <QrSettings secret={secret} />
       <ObjectiveSettings config={config} />
     </div>
@@ -91,9 +92,40 @@ function GeneralSettings({ config }) {
   );
 }
 
+const DEFAULT_QUOTES = `Oile Mele ascultă glasul Meu; Eu le cunosc, și ele fug după Mine. | Oile Mele ascultă glasul Meu; Eu le cunosc, și ele vin după Mine.
+Credința vine în urma vederii. | Credința vine în urma auzirii.
+Iată, Eu stau la ușă și aștept. | Iată, Eu stau la ușă și bat.
+Vorbește, Doamne, căci robul Tău privește. | Vorbește, Doamne, căci robul Tău ascultă.
+Domnul este Păstorul meu: nu voi duce lipsă de nimic. | Domnul este Păstorul meu: nu voi duce lipsă de nimic.
+Dumnezeu nu îți dă mai mult decât poți duce. | nu e din Biblie
+Ajută-te singur și Dumnezeu te va ajuta. | nu e din Biblie
+Cereți și vi se va vinde. | Cereți și vi se va da.`;
+
+function QuoteSettings({ config, secret }) {
+  const [text, setText] = useState(() => (config.quotes || []).map((q, i) => `${q} | ${secret.quoteAnswers?.[i] || ''}`).join('\n') || DEFAULT_QUOTES);
+  const [state, run] = useSaver();
+  const rows = text.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter(([shown]) => shown);
+  return (
+    <section className="card stack">
+      <h2 className="card-title">Ce vezi e real: citate</h2>
+      <p className="muted small">Un citat pe linie: <code>citatul arătat | răspunsul corect</code>. Puteți adăuga oricâte.</p>
+      <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} />
+      <SaveRow
+        state={state}
+        onClick={() =>
+          run(async () => {
+            await saveSecret({ quoteAnswers: rows.map(([, correct]) => correct || '') });
+            await saveConfig({ quotes: rows.map(([shown]) => shown) });
+          })
+        }
+      />
+    </section>
+  );
+}
+
 function AudioSettings({ config, secret }) {
   const [audios, setAudios] = useState(() => Array.from({ length: 5 }, (_, i) => config.audios?.[i] || { url: '' }));
-  const [answers, setAnswers] = useState(() => Array.from({ length: 5 }, (_, i) => secret.quoteAnswers?.[i] || ''));
+  const [answers, setAnswers] = useState(() => Array.from({ length: 5 }, (_, i) => secret.audioAnswers?.[i] || ''));
   const [uploading, setUploading] = useState(null);
   const [state, run] = useSaver();
 
@@ -114,7 +146,7 @@ function AudioSettings({ config, secret }) {
 
   return (
     <section className="card stack">
-      <h2 className="card-title">Ce ai auzit: înregistrări audio</h2>
+      <h2 className="card-title">Ce vezi e real: înregistrări audio (opțional)</h2>
       {audios.map((a, i) => (
         <div key={i} className="field stack-sm">
           <b>Audio {i + 1}</b>
@@ -124,33 +156,26 @@ function AudioSettings({ config, secret }) {
           <input placeholder="Răspunsul corect" value={answers[i]} onChange={(e) => setAnswers(answers.map((x, j) => (j === i ? e.target.value : x)))} />
         </div>
       ))}
-      <SaveRow state={state} label="Salvează răspunsurile" onClick={() => run(() => saveSecret({ quoteAnswers: answers }))} />
+      <SaveRow state={state} label="Salvează răspunsurile" onClick={() => run(() => saveSecret({ audioAnswers: answers }))} />
     </section>
   );
 }
 
 function CipherSettings({ secret }) {
   const { teams } = useAdminData();
-  const initial = (secret.cipherWords || []).map((w) => w.name).join('\n') || 'Ascult\nGlas\nPăstor\nCrede\nLumină';
+  const initial = (secret.cipherWords || []).map((w) => `${w.name} | ${w.code}`).join('\n') ;
   const [text, setText] = useState(initial);
   const [state, run] = useSaver();
   const [assignState, runAssign] = useSaver();
   const parsed = parseCipherList(text);
-  const mismatches = parsed.filter((w) => w.mismatch);
 
   return (
     <section className="card stack">
       <h2 className="card-title">Cod numeric: cuvinte</h2>
       <p className="muted small">
-        Câte un nume pe linie (sau lipiți tabelul cu nume, cod și sumă). Codurile se calculează automat după alfabetul românesc (A=1, Ă=2, Â=3 … Z=31).
-        Numele sunt secrete și sunt păstrate doar pentru organizatori; echipele văd numai codurile.
+        Un cuvânt pe linie: <code>Nume | cod</code>, exact cum îl vreți. Puneți cel puțin {CIPHER_WORDS_PER_TEAM}. Echipele văd numai codurile.
       </p>
-      <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Metusala\nMefiboșet\nAhitofel\n...'} />
-      {mismatches.length > 0 && (
-        <Notice tone="warn">
-          Codul lipit nu corespunde numelui pentru: {mismatches.map((m) => `${m.name} (lipit ${m.givenCode}, calculat ${m.code})`).join('; ')}
-        </Notice>
-      )}
+      <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Nume | cod" />
       {parsed.length > 0 && (
         <div className="table-wrap">
           <table className="table">
@@ -228,32 +253,38 @@ function WaldoSettings({ config }) {
   );
 }
 
-function AlarmSettings({ config, secret }) {
-  const [code, setCode] = useState(secret.alarmCode || '3567');
-  const [hint, setHint] = useState(config.alarmHint || '1. Câte zile a stat Iona în pântecele peștelui? 2. Câte pietre și-a ales David? 3. În câte zile a făcut Dumnezeu cerul și pământul? 4. Câtor biserici le scrie Ioan în Apocalipsa?');
+function TargetAlarmSettings({ config, secret }) {
+  const [rows, setRows] = useState(() =>
+    TARGETS.map((_, i) => ({
+      questions: (config.alarms?.[i]?.questions || []).join('\n') ||
+        (i === 0 ? 'Câte zile a stat Iona în pântecele peștelui?\nCâte pietre și-a ales David?\nÎn câte zile a făcut Dumnezeu cerul și pământul?\nCâtor biserici le scrie Ioan în Apocalipsa?' : ''),
+      code: secret.alarmCodes?.[`alarm_${i}`] || (i === 0 ? '3567' : ''),
+    }))
+  );
   const [state, run] = useSaver();
+  const set = (i, data) => setRows(rows.map((r, j) => (j === i ? { ...r, ...data } : r)));
+  const lines = (text) => text.split('\n').map((x) => x.trim()).filter(Boolean);
+
+  function save() {
+    const bad = rows.findIndex((r) => lines(r.questions).length !== 4 || r.code.length !== 4);
+    if (bad >= 0) return alert(`Ținta ${bad + 1}: trebuie exact 4 întrebări și un cod de 4 cifre.`);
+    run(async () => {
+      await saveSecret({ alarmCodes: Object.fromEntries(rows.map((r, i) => [`alarm_${i}`, r.code])) });
+      await saveConfig({ alarms: rows.map((r) => ({ questions: lines(r.questions) })) });
+    });
+  }
+
   return (
     <section className="card stack">
-      <h2 className="card-title">Dezarmează alarma</h2>
-      <label className="field inline">
-        <span>Cod de dezarmare (4 cifre)</span>
-        <input className="mono" inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} />
-      </label>
-      <label className="field">
-        <span>Indiciu afișat pe ecranul alarmei: unde se găsesc cifrele</span>
-        <textarea rows={3} value={hint} onChange={(e) => setHint(e.target.value)} placeholder="ex: Cifra 1: anul de pe statuia lui ... (ultima cifră). Cifra 2: ..." />
-      </label>
-      <SaveRow
-        state={state}
-        onClick={() =>
-          code.length !== 4
-            ? alert('Codul trebuie să aibă exact 4 cifre.')
-            : run(async () => {
-                await saveSecret({ alarmCode: code });
-                await saveConfig({ alarmHint: hint });
-              })
-        }
-      />
+      <h2 className="card-title">Alarmele de la ținte</h2>
+      {rows.map((r, i) => (
+        <div key={i} className="stack-sm">
+          <b>Ținta {i + 1}</b>
+          <textarea rows={5} aria-label={`Întrebările țintei ${i + 1}`} placeholder="O întrebare pe linie" value={r.questions} onChange={(e) => set(i, { questions: e.target.value })} />
+          <input inputMode="numeric" aria-label={`Codul țintei ${i + 1}`} placeholder="Codul de oprire" value={r.code} maxLength={4} onChange={(e) => set(i, { code: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
+        </div>
+      ))}
+      <SaveRow state={state} onClick={save} />
     </section>
   );
 }
@@ -264,7 +295,7 @@ function QrSettings({ secret }) {
   return (
     <section className="card stack">
       <h2 className="card-title">Coduri QR</h2>
-      <p className="muted small">Câte un cod pentru fiecare țintă: codul #1 se pune la ținta 1. Se pot genera și printa înainte să încărcați pozele.</p>
+      <p className="muted small">Două coduri pentru fiecare țintă: alarma și poza. Se pot genera și printa înainte să încărcați pozele.</p>
       <div className="row gap wrap">
         <SaveRow
           state={genState}

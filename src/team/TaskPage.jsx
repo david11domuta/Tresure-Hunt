@@ -5,14 +5,12 @@ import { Notice, StatusChip } from '../components/ui.jsx';
 import UploadTask from './tasks/UploadTask.jsx';
 import QuotesTask from './tasks/QuotesTask.jsx';
 import CipherTask from './tasks/CipherTask.jsx';
-import AlarmTask from './tasks/AlarmTask.jsx';
 import TargetsTask from './tasks/TargetsTask.jsx';
 
 const COMPONENTS = {
   upload: UploadTask,
   quotes: QuotesTask,
   cipher: CipherTask,
-  alarm: AlarmTask,
   targets: TargetsTask,
 };
 

@@ -38,16 +38,11 @@ export const codeSum = (code) => (code.match(/\d+/g) || []).map(Number).reduce((
 export function parseCipherList(text) {
   return text
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
     .map((line) => {
-      const name = line.split(/\s*\d/)[0].trim();
-      const code = encodeRomanian(name);
-      const givenCode = (line.slice(name.length).match(/\d+(?:\s*[-·]\s*\d+)*/) || [null])[0];
-      const mismatch = givenCode && givenCode.replace(/\s+/g, '') !== code.replace(/\s+/g, '');
-      return { name, code, key: cipherKey(code), sum: codeSum(code), mismatch: !!mismatch, givenCode };
+      const [name = '', code = ''] = line.split('|').map((x) => x.trim());
+      return { name, code, key: cipherKey(code), sum: codeSum(code) };
     })
-    .filter((w) => w.name);
+    .filter((w) => w.name && w.code);
 }
 
 /**

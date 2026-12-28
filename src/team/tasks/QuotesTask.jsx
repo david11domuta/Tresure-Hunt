@@ -7,13 +7,16 @@ import { errorMessage } from '../../lib/utils.js';
 /** Citate puse de organizatori; echipa scrie varianta corectă pentru fiecare. */
 export default function QuotesTask({ task, sub, locked }) {
   const { teamId, config } = useTeam();
-  const audios = (config.audios || []).map((a, i) => ({ ...a, i })).filter((a) => a.url);
+  const items = [
+    ...(config.quotes || []).map((text, i) => ({ key: i, text })),
+    ...(config.audios || []).map((a, i) => ({ key: `a${i}`, url: a.url, n: i + 1 })).filter((a) => a.url),
+  ];
   const saved = sub?.answers?.texts || {};
   const [typed, setTyped] = useState({}); // doar ce s-a scris pe telefonul acesta
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const value = (i) => typed[i] ?? saved[i] ?? '';
-  const complete = audios.length > 0 && audios.every((a) => value(a.i).trim());
+  const complete = items.length > 0 && items.every((x) => value(x.key).trim());
   const isSubmitted = sub?.status === 'submitted' || sub?.status === 'approved';
 
   async function save(extra = {}) {
@@ -32,25 +35,25 @@ export default function QuotesTask({ task, sub, locked }) {
     setBusy(false);
   }
 
-  if (audios.length === 0) {
+  if (items.length === 0) {
     return (
       <section className="card">
-        <Notice tone="warn">Organizatorii nu au adăugat încă înregistrările. Reveniți în curând.</Notice>
+        <Notice tone="warn">Organizatorii nu au adăugat încă citatele. Reveniți în curând.</Notice>
       </section>
     );
   }
 
   return (
     <form className="card stack" onSubmit={submit}>
-      {audios.map(({ i, url }) => (
+      {items.map(({ key: i, text, url, n }, pos) => (
         <label key={i} className="field">
-          <span>Audio {i + 1}</span>
-          <audio controls preload="none" src={url} style={{ width: '100%' }} />
+          <span>{url ? `Audio ${n}` : `${pos + 1}. „${text}”`}</span>
+          {url && <audio controls preload="none" src={url} style={{ width: '100%' }} />}
           <textarea
             rows={3}
             value={value(i)}
             disabled={locked}
-            placeholder="Ce ați auzit"
+            placeholder="Răspunsul vostru"
             onChange={(e) => setTyped({ ...typed, [i]: e.target.value })}
             onBlur={() => typed[i] !== undefined && typed[i] !== saved[i] && save()}
           />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { qrLabel } from '../data/zones.js';
 import { useTeam } from './TeamContext.jsx';
 import { registerQrScan } from './qr.js';
 import { Notice, Spinner } from '../components/ui.jsx';
@@ -26,10 +27,10 @@ export default function QrLanding() {
       {result?.status === 'ok' && (
         <>
           <div className="big-emoji">🎉</div>
-          <h1>Codul #{result.index} a fost găsit!</h1>
+          <h1>Codul {qrLabel(result.index)} a fost găsit!</h1>
         </>
       )}
-      {result?.status === 'duplicate' && <Notice>Codul #{result.index} era deja scanat de echipa voastră.</Notice>}
+      {result?.status === 'duplicate' && <Notice>Codul {qrLabel(result.index)} era deja scanat de echipa voastră.</Notice>}
       {result?.status === 'invalid' && <Notice tone="bad">Acesta nu este un cod QR valid al jocului.</Notice>}
       {result?.status === 'error' && <Notice tone="bad">{result.message}</Notice>}
       {result && (
