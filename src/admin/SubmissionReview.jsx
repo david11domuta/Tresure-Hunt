@@ -174,6 +174,7 @@ function Details({ task, sub, team, secret, config, qrScans }) {
   }
 
   if (task.type === 'cipher') {
+    const right = (key, text) => !!text && compactAnswer(text) === secret.cipherAnswers?.[key];
     const words = a.words || {};
     const names = Object.fromEntries((secret.cipherWords || []).map((w) => [w.key, w.name]));
     return (
@@ -194,7 +195,7 @@ function Details({ task, sub, team, secret, config, qrScans }) {
                 <td className="mono small">{c.code}</td>
                 <td>{names[c.key] || '?'}</td>
                 <td>
-                  {w.text || '–'} {w.correct ? '✅' : w.text ? '❌' : ''}
+                  {w.text || '–'} {right(c.key, w.text) ? '✅' : w.text ? '❌' : ''}
                 </td>
                 <td>{w.attempts || 0}</td>
               </tr>
@@ -244,7 +245,7 @@ function suggestPoints(task, sub, team, secret, qrScans) {
       + (secret.audioAnswers || []).filter((c, i) => c && compactAnswer(a.texts?.[`a${i}`] || '') === compactAnswer(c)).length * 2;
   }
   if (task.type === 'cipher') {
-    return (team.cipherCodes || []).filter((c) => a.words?.[c.key]?.correct).length * 2;
+    return (team.cipherCodes || []).filter((c) => compactAnswer(a.words?.[c.key]?.text || '') === secret.cipherAnswers?.[c.key]).length * 2;
   }
   if (task.type === 'alarm') return a.correct ? 10 : 0;
   if (task.type === 'qr') return new Set(qrScans.filter((q) => q.teamId === team.id).map((q) => q.index)).size * 2;

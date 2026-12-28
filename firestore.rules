@@ -161,7 +161,7 @@ service cloud.firestore {
       // ----- answer checks: the write only succeeds if the answer is right -----
       match /checks/{checkId} {
         allow read: if isMember(teamId) || isAdmin();
-        allow create, update: if isAdmin() || (
+        allow create, update: if (
           isMember(teamId) && (
             (checkId.matches('alarm_[0-3]') && request.resource.data.code == secret().alarmCodes[checkId])
             // one doc per code: checks/cipher_<key>, text must equal the secret answer for that key
