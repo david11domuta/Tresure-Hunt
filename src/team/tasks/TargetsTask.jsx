@@ -11,7 +11,7 @@ import QrScanner from './QrScanner.jsx';
 
 /** Ținta curentă: scanați codul QR → apare poza → încărcați recrearea → urmează ținta următoare. */
 export default function TargetsTask({ task, sub, locked }) {
-  const { teamId, team, qrScans, config, alarmStops } = useTeam();
+  const { teamId, team, qrScans, config, memberIndex, alarmStops } = useTeam();
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState(null);
   const files = sub?.files || {};
@@ -22,6 +22,8 @@ export default function TargetsTask({ task, sub, locked }) {
   const stopped = alarmStops[`alarm_${current}`] != null;
   const scanned = has(current + 1);
   const reference = config.objectives?.[current];
+  const role = team.roles?.[memberIndex];
+  const canScan = role === 'cautator';
 
   useEffect(() => {
     if (current === undefined && sub?.status === 'in_progress') submitTask(teamId, task.id).catch((e) => setMessage(errorMessage(e)));
@@ -45,15 +47,18 @@ export default function TargetsTask({ task, sub, locked }) {
       <ProgressBar value={done.length} max={task.slots.length} label="Ținte terminate" tone="ok" />
       {message && <Notice tone="warn">{message}</Notice>}
       {current === undefined && <Notice tone="ok">Ați terminat toate țintele! 🎉</Notice>}
-      {current !== undefined && !locked && (!alarmScanned || (stopped && !scanned)) && (
+      {current !== undefined && !locked && (!alarmScanned || (stopped && !scanned)) && canScan && (
         <button className="btn btn-primary btn-lg" onClick={() => setScanning(true)}>
           📷 Scanează codul {current + 1}.{alarmScanned ? '2 (poza)' : '1 (alarma)'}
         </button>
       )}
-      {current !== undefined && alarmScanned && !stopped && (
-        <TargetAlarm key={current} target={current} canAnswer />
+      {current !== undefined && !canScan && (!alarmScanned || stopped) && (
+        <Notice>Așteptați: cel cu rolul Scanare QR se ocupă de codul QR și de fotografie.</Notice>
       )}
-      {current !== undefined && stopped && scanned && (
+      {current !== undefined && alarmScanned && !stopped && (
+        <TargetAlarm key={current} target={current} canAnswer={role === 'descifrator'} />
+      )}
+      {current !== undefined && stopped && scanned && canScan && (
         <FileSlot
           key={current}
           teamId={teamId}

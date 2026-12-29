@@ -22,6 +22,7 @@ export const MEMORY_CATEGORY_COUNT = 4;
 // Rolurile din sat. `tasks` = probele pe care le vede rolul.
 export const ROLES = {
   navigator: { label: '🧭 Navigator', map: true, tasks: [] },
+  descifrator: { label: '🔐 Descifrator', tasks: ['obiective'] },
   cautator: { label: '🔳 Scanare QR', tasks: ['obiective'] },
   fotograf: { label: '📷 Fotograf', tasks: ['grup'] },
 };
@@ -246,7 +247,7 @@ export const ZONES = [
         rules: [
           'Mergeți la ținta de pe harta Navigatorului.',
           'Cel cu rolul Scanare QR scanează codul alarmei (1.1, 2.1 etc.).',
-          'Activați alarma și răspundeți la întrebări: fiecare răspuns este o cifră din codul de oprire.',
+          'Activați alarma. Doar Descifratorul răspunde la întrebări: fiecare răspuns este o cifră din codul de oprire.',
           'Scanați codul pozei (1.2, 2.2 etc.) ca să primiți fotografia.',
           'Recreați fotografia din același unghi, cu echipa în ea, și încărcați-o de pe telefonul de Scanare QR. Creativitatea se punctează.',
           'După încărcare apare ținta următoare. Nu mutați codurile QR.',

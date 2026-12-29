@@ -58,7 +58,6 @@ export default function TargetAlarm({ target, canAnswer }) {
   }
 
   if (!questions.length) return <Notice tone="warn">Organizatorii nu au adăugat încă întrebările pentru această țintă.</Notice>;
-  if (!canAnswer) return <Notice tone="bad">Alarma: răspund Descifratorul și cel cu Scanare QR.</Notice>;
 
   return (
     <>
@@ -74,6 +73,9 @@ export default function TargetAlarm({ target, canAnswer }) {
           <div className="alarm-siren" aria-hidden>🚨</div>
           <h2>Fă ceva cât încă mai e timp!</h2>
           {started && <div className="alarm-timer">{formatDuration((now - started) / 1000)}</div>}
+          {!canAnswer && <p>Doar Descifratorul vede întrebările și poate opri alarma. Chemați-l!</p>}
+          {canAnswer && (
+            <>
           <ol style={{ textAlign: 'left' }}>
             {questions.map((q, i) => (
               <li key={i} style={{ marginBottom: 8, animationDelay: `${i * 0.25}s` }}>{q}</li>
@@ -93,6 +95,8 @@ export default function TargetAlarm({ target, canAnswer }) {
               {waitUntil > now ? `Așteptați ${Math.ceil((waitUntil - now) / 1000)}s` : 'Oprește alarma'}
             </button>
           </form>
+            </>
+          )}
         </div>
       )}
     </>
