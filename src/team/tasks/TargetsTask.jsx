@@ -24,6 +24,7 @@ export default function TargetsTask({ task, sub, locked }) {
   const reference = config.objectives?.[current];
   const role = team.roles?.[memberIndex];
   const canScan = role === 'cautator';
+  const canPhoto = role === 'fotograf';
 
   useEffect(() => {
     if (current === undefined && sub?.status === 'in_progress') submitTask(teamId, task.id).catch((e) => setMessage(errorMessage(e)));
@@ -52,13 +53,13 @@ export default function TargetsTask({ task, sub, locked }) {
           📷 Scanează codul {current + 1}.{alarmScanned ? '2 (poza)' : '1 (alarma)'}
         </button>
       )}
-      {current !== undefined && !canScan && (!alarmScanned || stopped) && (
-        <Notice>Așteptați: cel cu rolul Scanare QR se ocupă de codul QR și de fotografie.</Notice>
+      {current !== undefined && !canScan && (!alarmScanned || (stopped && !(canPhoto && scanned))) && (
+        <Notice>Așteptați: cel cu rolul Scanare QR scanează codul.</Notice>
       )}
       {current !== undefined && alarmScanned && !stopped && (
         <TargetAlarm key={current} target={current} canAnswer={role === 'descifrator'} />
       )}
-      {current !== undefined && stopped && scanned && canScan && (
+      {current !== undefined && stopped && scanned && canPhoto && (
         <FileSlot
           key={current}
           teamId={teamId}
@@ -69,6 +70,12 @@ export default function TargetsTask({ task, sub, locked }) {
           reference={reference?.url ? reference : null}
           referenceMissing={!reference?.url}
         />
+      )}
+      {current !== undefined && stopped && scanned && canScan && (
+        <section className="card stack">
+          <b>Fotograful face și încarcă poza aceasta:</b>
+          {reference?.url && <img className="media" src={reference.url} alt="Fotografia de recreat" />}
+        </section>
       )}
       {done.map((i) => (
         <div key={i} className="card slot-done">

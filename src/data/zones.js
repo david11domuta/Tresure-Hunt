@@ -24,7 +24,7 @@ export const ROLES = {
   navigator: { label: '🧭 Navigator', map: true, tasks: [] },
   descifrator: { label: '🔐 Descifrator', tasks: ['obiective'] },
   cautator: { label: '🔳 Scanare QR', tasks: ['obiective'] },
-  fotograf: { label: '📷 Fotograf', tasks: ['grup'] },
+  fotograf: { label: '📷 Fotograf', tasks: ['grup', 'obiective'] },
 };
 
 /** Ce vede un membru în sat, după rolul lui. */
@@ -249,7 +249,7 @@ export const ZONES = [
           'Cel cu rolul Scanare QR scanează codul alarmei (1.1, 2.1 etc.).',
           'Activați alarma. Doar Descifratorul răspunde la întrebări: fiecare răspuns este o cifră din codul de oprire.',
           'Scanați codul pozei (1.2, 2.2 etc.) ca să primiți fotografia.',
-          'Recreați fotografia din același unghi, cu echipa în ea, și încărcați-o de pe telefonul de Scanare QR. Creativitatea se punctează.',
+          'Recreați fotografia din același unghi, cu echipa în ea, iar Fotograful o încarcă de pe telefonul lui. Creativitatea se punctează.',
           'După încărcare apare ținta următoare. Nu mutați codurile QR.',
         ],
         output: '4 alarme oprite și 4 fotografii',
