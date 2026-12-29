@@ -11,7 +11,7 @@ import QrScanner from './QrScanner.jsx';
 
 /** Ținta curentă: scanați codul QR → apare poza → încărcați recrearea → urmează ținta următoare. */
 export default function TargetsTask({ task, sub, locked }) {
-  const { teamId, team, qrScans, config, memberIndex, alarmStops } = useTeam();
+  const { teamId, team, qrScans, config, alarmStops } = useTeam();
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState(null);
   const files = sub?.files || {};
@@ -21,11 +21,6 @@ export default function TargetsTask({ task, sub, locked }) {
   const alarmScanned = has(current + 5);
   const stopped = alarmStops[`alarm_${current}`] != null;
   const scanned = has(current + 1);
-  // dacă rolul nu e dat nimănui, oricine poate face pasul
-  const role = team.roles?.[memberIndex];
-  const may = (r) => role === r || !Object.values(team.roles || {}).includes(r);
-  const canScan = may('cautator');
-  const canPhoto = may('fotograf');
   const reference = config.objectives?.[current];
 
   useEffect(() => {
@@ -50,35 +45,26 @@ export default function TargetsTask({ task, sub, locked }) {
       <ProgressBar value={done.length} max={task.slots.length} label="Ținte terminate" tone="ok" />
       {message && <Notice tone="warn">{message}</Notice>}
       {current === undefined && <Notice tone="ok">Ați terminat toate țintele! 🎉</Notice>}
-      {current !== undefined && !locked && (!alarmScanned || (stopped && !scanned)) &&
-        (canScan ? (
-          <button className="btn btn-primary btn-lg" onClick={() => setScanning(true)}>
-            📷 Scanează codul {current + 1}.{alarmScanned ? '2 (poza)' : '1 (alarma)'}
-          </button>
-        ) : (
-          <Notice>Așteptați ca cel cu rolul Scanare QR să scaneze codul {current + 1}.{alarmScanned ? 2 : 1}.</Notice>
-        ))}
-      {current !== undefined && alarmScanned && !stopped && (
-        <TargetAlarm key={current} target={current} canAnswer={canScan || role === 'descifrator'} />
+      {current !== undefined && !locked && (!alarmScanned || (stopped && !scanned)) && (
+        <button className="btn btn-primary btn-lg" onClick={() => setScanning(true)}>
+          📷 Scanează codul {current + 1}.{alarmScanned ? '2 (poza)' : '1 (alarma)'}
+        </button>
       )}
-      {current !== undefined && stopped && scanned &&
-        (canPhoto ? (
-          <FileSlot
-            key={current}
-            teamId={teamId}
-            task={task}
-            slot={task.slots[current]}
-            sub={sub}
-            disabled={locked || !reference?.url}
-            reference={reference?.url ? reference : null}
-            referenceMissing={!reference?.url}
-          />
-        ) : (
-          <section className="card stack">
-            <b>Fotograful face poza aceasta:</b>
-            {reference?.url && <img className="media" src={reference.url} alt="Fotografia de recreat" />}
-          </section>
-        ))}
+      {current !== undefined && alarmScanned && !stopped && (
+        <TargetAlarm key={current} target={current} canAnswer />
+      )}
+      {current !== undefined && stopped && scanned && (
+        <FileSlot
+          key={current}
+          teamId={teamId}
+          task={task}
+          slot={task.slots[current]}
+          sub={sub}
+          disabled={locked || !reference?.url}
+          reference={reference?.url ? reference : null}
+          referenceMissing={!reference?.url}
+        />
+      )}
       {done.map((i) => (
         <div key={i} className="card slot-done">
           <b>✓ {task.slots[i].label}</b>

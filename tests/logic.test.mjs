@@ -64,7 +64,8 @@ test('targets appear one at a time in the team order', () => {
 test('roles decide what a member sees in the village', () => {
   const team = { roles: { 0: 'navigator', 1: 'fotograf' } };
   assert.equal(memberView(team, 0).map, true);
-  assert.deepEqual(memberView(team, 1).tasks, ['grup', 'obiective']);
+  assert.deepEqual(memberView(team, 1).tasks, ['grup']);
+  assert.deepEqual(memberView(team, 0).tasks, []);
   assert.deepEqual(memberView(team, 2).tasks, []);
 });
 
