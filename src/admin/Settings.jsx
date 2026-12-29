@@ -173,7 +173,7 @@ function CipherSettings({ secret }) {
     <section className="card stack">
       <h2 className="card-title">Cod numeric: cuvinte</h2>
       <p className="muted small">
-        Un cuvânt pe linie: <code>Nume | cod</code>, exact cum îl vreți. Puneți cel puțin {CIPHER_WORDS_PER_TEAM}. Echipele văd numai codurile.
+        Un cuvânt sau mesaj pe linie: <code>Răspuns | cod</code>, oricât de lung. Puneți cel puțin {CIPHER_WORDS_PER_TEAM}. Echipele văd numai codurile.
       </p>
       <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Nume | cod" />
       {parsed.length > 0 && (
@@ -191,7 +191,7 @@ function CipherSettings({ secret }) {
                 <tr key={w.key}>
                   <td>{w.name}</td>
                   <td className="mono">{w.code}</td>
-                  <td>{w.sum}</td>
+                  <td>{w.sum || '–'}</td>
                 </tr>
               ))}
             </tbody>

@@ -30,7 +30,7 @@ export function encodeRomanian(word) {
 }
 
 /** Stable id for a code, safe as a Firestore map key / document id: "24-26-4-1-15 · 5-1-11-17" -> "24_26_4_1_15_5_1_11_17". */
-export const cipherKey = (code) => code.replace(/[^0-9]+/g, '_').replace(/^_|_$/g, '');
+export const cipherKey = (code) => code.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
 
 export const codeSum = (code) => (code.match(/\d+/g) || []).map(Number).reduce((a, b) => a + b, 0);
 
@@ -39,7 +39,9 @@ export function parseCipherList(text) {
   return text
     .split(/\r?\n/)
     .map((line) => {
-      const [name = '', code = ''] = line.split('|').map((x) => x.trim());
+      // "Nume | cod"; fără „|”, codul începe la prima cifră
+      const parts = line.includes('|') ? line.split('|') : line.match(/^(\D+?)\s+(\d.*)$/)?.slice(1) || [];
+      const [name = '', code = ''] = parts.map((x) => x.trim());
       return { name, code, key: cipherKey(code), sum: codeSum(code) };
     })
     .filter((w) => w.name && w.code);

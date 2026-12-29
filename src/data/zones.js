@@ -80,7 +80,6 @@ export const ZONES = [
           'Scrieți sub el varianta corectă.',
           'Dacă citatul este deja corect, scrieți-l la fel.',
           'Dacă nu este din Biblie, scrieți „nu e din Biblie”.',
-          'Dacă există și înregistrări audio, scrieți ce ați auzit.',
         ],
         output: 'Câte un răspuns pentru fiecare citat',
       },
@@ -89,7 +88,7 @@ export const ZONES = [
         type: 'upload',
         icon: '📸',
         title: 'Comic Page',
-        location: 'Sala Mesaj',
+        location: 'Capela',
         headline: 'Poți transforma o istorisire biblică într-o bandă desenată folosind doar fotografii?',
         intro:
           'Fiecare echipă va trebui să aleagă și să interpreteze o istorisire din Biblie, transformând-o într-o poveste vizuală, realizată prin fotografii.',
@@ -139,7 +138,7 @@ export const ZONES = [
         intro:
           'Fiecare echipă va primi un cod numeric misterios, în spatele căruia se ascunde un cuvânt secret. Misiunea voastră este să descoperiți ce cuvânt reprezintă acel cod.',
         rules: [
-          'Veți primi 5 coduri, fiecare ascunzând un cuvânt.',
+          'Veți primi 5 coduri, fiecare ascunzând un cuvânt sau un mesaj.',
           'Va trebui să descifrați codul numeric.',
           'După ce descoperiți sistemul de codificare, încercați să identificați cuvântul ascuns.',
           'Introduceți răspunsul final în aplicație.',

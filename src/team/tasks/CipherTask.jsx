@@ -114,12 +114,7 @@ function CipherWord({ index, entry, state, locked, teamId, task, sub, total, sol
         {solved && <span className="chip chip-ok">✓ Descifrat</span>}
       </div>
       <pre className="cipher" aria-label={entry.code}>
-        {entry.code.split(' · ').map((group, i) => (
-          <span key={i} className="cipher-group">
-            {i > 0 && ' · '}
-            <span style={{ whiteSpace: 'nowrap' }}>{group}</span>
-          </span>
-        ))}
+        <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{entry.code}</span>
       </pre>
       {solved ? (
         <p>
@@ -134,7 +129,7 @@ function CipherWord({ index, entry, state, locked, teamId, task, sub, total, sol
               setText(e.target.value);
               setWrong(false);
             }}
-            placeholder="Cuvântul descifrat"
+            placeholder="Răspunsul descifrat"
             aria-label={`Răspuns pentru codul ${index + 1}`}
             autoCapitalize="characters"
             autoComplete="off"
