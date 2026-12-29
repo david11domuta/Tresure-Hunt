@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../../firebase.js';
 import { useTeam } from '../TeamContext.jsx';
-import { saveSubmission } from '../submissions.js';
 import { Notice } from '../../components/ui.jsx';
 import { startAlarm, stopAlarm } from '../../lib/alarmSound.js';
 import { errorMessage, formatDuration } from '../../lib/utils.js';
 
 /** Alarma unei ținte: întrebările apar după activare; răspunsurile (cifre) formează codul de oprire. */
-export default function TargetAlarm({ target, task, sub, canAnswer }) {
-  const { teamId, config } = useTeam();
+export default function TargetAlarm({ target, canAnswer }) {
+  const { teamId, config, alarmStarts } = useTeam();
   const questions = config.alarms?.[target]?.questions || [];
-  const started = sub?.answers?.alarmStart?.[`t${target}`];
+  const alarmId = `alarm_${target}`;
+  const started = alarmStarts[alarmId];
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -31,7 +31,8 @@ export default function TargetAlarm({ target, task, sub, canAnswer }) {
     try {
       await startAlarm(); // direct din apăsare, ca telefonul să permită sunetul
       setOpen(true);
-      if (!started) await saveSubmission(teamId, task.id, sub, { answers: { alarmStart: { [`t${target}`]: Date.now() } } });
+      // o singură dată, cu ora serverului; dacă alt telefon a pornit-o deja, regulile refuză scrierea
+      if (!started) await setDoc(doc(db, 'teams', teamId, 'starts', alarmId), { at: serverTimestamp() }).catch(() => {});
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -40,17 +41,19 @@ export default function TargetAlarm({ target, task, sub, canAnswer }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
+    let step = 'try';
     try {
+      // regulile primesc un cod nou o dată la 30 de secunde pentru toată echipa
+      await setDoc(doc(db, 'teams', teamId, 'tries', alarmId), { code, at: serverTimestamp() });
+      step = 'check';
       // regulile permit scrierea doar dacă codul e corect
-      await setDoc(doc(db, 'teams', teamId, 'checks', `alarm_${target}`), { code, checkedAt: serverTimestamp(), by: auth.currentUser?.uid || null });
+      await setDoc(doc(db, 'teams', teamId, 'checks', alarmId), { code, checkedAt: serverTimestamp(), by: auth.currentUser?.uid || null });
       stopAlarm();
-      await saveSubmission(teamId, task.id, sub, { answers: { alarmStop: { [`t${target}`]: Date.now() } } });
     } catch (err) {
-      if (err?.code === 'permission-denied') {
-        setError('Cod greșit!');
-        setCode('');
-        setWaitUntil(Date.now() + 30000);
-      } else setError(errorMessage(err));
+      if (err?.code !== 'permission-denied') return setError(errorMessage(err));
+      setError(step === 'try' ? 'Echipa a încercat de curând. Mai așteptați puțin.' : 'Cod greșit!');
+      if (step === 'check') setCode('');
+      setWaitUntil(Date.now() + (step === 'try' ? 5000 : 30000));
     }
   }
 

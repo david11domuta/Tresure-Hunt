@@ -1,4 +1,4 @@
-export const PROJECT = 'demo-break-the-snooze';
+export const PROJECT = 'demo-tresure-hunt-6a7b6';
 export const FIRESTORE = 'http://127.0.0.1:8080';
 export const AUTH = 'http://127.0.0.1:9099';
 export const ADMIN = { email: 'admin@e2e.test', password: 'e2e-password-123' };
@@ -47,6 +47,13 @@ export async function createAuthUser(email, password) {
   return (await res.json()).localId;
 }
 
+/** Move a timestamp field into the past, so a test does not have to wait out the alarm cooldown. */
+export async function ageTimestamp(path, field, ms) {
+  const fields = { [field]: { timestampValue: new Date(Date.now() - ms).toISOString() } };
+  const res = await fetch(`${DOCS}/${path}?updateMask.fieldPaths=${field}`, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields }) });
+  if (!res.ok) throw new Error(`ageTimestamp ${path}: ${res.status} ${await res.text()}`);
+}
+
 /** Minimal valid 1x1 PNG. */
 export const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -61,11 +68,12 @@ export async function adminLogin(page) {
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Parolă').fill(ADMIN.password);
   await page.getByRole('button', { name: 'Intră' }).click();
-  await page.getByRole('heading', { name: /Echipe/ }).waitFor();
+  await page.getByRole('heading', { name: /^Echipe \(/ }).waitFor();
 }
 
-/** Register a new team from a fresh page; returns the team code. */
+/** Register a new team from a fresh page and pick the first name; returns the team code. */
 export async function registerTeam(page, name, members = ['Ana', 'Bogdan', 'Cristi', 'Dana']) {
+  autoAcceptDialogs(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Înregistrează echipa' }).click();
   await page.getByLabel('Numele echipei').fill(name);
@@ -74,9 +82,29 @@ export async function registerTeam(page, name, members = ['Ana', 'Bogdan', 'Cris
     await page.getByPlaceholder(`Membrul ${i + 1}`).fill(members[i]);
   }
   await page.getByRole('button', { name: 'Creează echipa' }).click();
-  await page.getByRole('heading', { name: `Salut, ${name}!` }).waitFor();
-  return (await page.locator('.team-code-inline').textContent()).trim();
+  await chooseName(page, members[0]);
+  // the code is on the dashboard, or on the waiting page if the game is not open yet
+  return (await page.locator('.team-code-inline, .team-code').first().textContent()).trim();
 }
 
+export async function joinTeam(page, code) {
+  autoAcceptDialogs(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Am deja un cod de echipă' }).click();
+  await page.getByLabel('Codul echipei').fill(code.toLowerCase());
+  await page.getByRole('button', { name: 'Intră' }).click();
+}
+
+export async function chooseName(page, name) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('heading', { name: /Salut,|Așteptați startul/ }).waitFor();
+}
+
+const accepting = new WeakSet();
+
 /** Accept every confirm()/alert() on the page. */
-export const autoAcceptDialogs = (page) => page.on('dialog', (d) => d.accept());
+export function autoAcceptDialogs(page) {
+  if (accepting.has(page)) return;
+  accepting.add(page);
+  page.on('dialog', (d) => d.accept());
+}

@@ -32,7 +32,7 @@ export async function resetSubmission(teamId, taskId) {
   if (taskId === 'obiective') {
     const scans = await getDocs(collection(db, 'teams', teamId, 'qr'));
     scans.forEach((d) => batch.delete(d.ref));
-    [0, 1, 2, 3].forEach((i) => batch.delete(doc(db, 'teams', teamId, 'checks', `alarm_${i}`)));
+    ['checks', 'starts', 'tries'].forEach((c) => [0, 1, 2, 3].forEach((i) => batch.delete(doc(db, 'teams', teamId, c, `alarm_${i}`))));
   }
   await batch.commit();
 }
@@ -52,7 +52,7 @@ export async function releaseMember(teamId, index, uid) {
 
 export async function deleteTeam(teamId) {
   const batch = writeBatch(db);
-  for (const sub of ['submissions', 'checks', 'qr', 'trail', 'positions', 'claims', 'devices']) {
+  for (const sub of ['submissions', 'checks', 'starts', 'tries', 'qr', 'trail', 'positions', 'claims', 'devices']) {
     const qs = await getDocs(collection(db, 'teams', teamId, sub));
     qs.forEach((d) => batch.delete(d.ref));
   }

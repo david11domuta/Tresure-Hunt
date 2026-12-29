@@ -11,7 +11,7 @@ import QrScanner from './QrScanner.jsx';
 
 /** Ținta curentă: scanați codul QR → apare poza → încărcați recrearea → urmează ținta următoare. */
 export default function TargetsTask({ task, sub, locked }) {
-  const { teamId, team, qrScans, config, memberIndex } = useTeam();
+  const { teamId, team, qrScans, config, memberIndex, alarmStops } = useTeam();
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState(null);
   const files = sub?.files || {};
@@ -19,7 +19,7 @@ export default function TargetsTask({ task, sub, locked }) {
   const done = teamTargetOrder(team).filter((i) => files[`o${i + 1}`]);
   const has = (n) => qrScans.some((s) => s.index === n);
   const alarmScanned = has(current + 5);
-  const stopped = !!sub?.answers?.alarmStop?.[`t${current}`];
+  const stopped = alarmStops[`alarm_${current}`] != null;
   const scanned = has(current + 1);
   // dacă rolul nu e dat nimănui, oricine poate face pasul
   const role = team.roles?.[memberIndex];
@@ -59,7 +59,7 @@ export default function TargetsTask({ task, sub, locked }) {
           <Notice>Așteptați ca cel cu rolul Scanare QR să scaneze codul {current + 1}.{alarmScanned ? 2 : 1}.</Notice>
         ))}
       {current !== undefined && alarmScanned && !stopped && (
-        <TargetAlarm key={current} target={current} task={task} sub={sub} canAnswer={canScan || role === 'descifrator'} />
+        <TargetAlarm key={current} target={current} canAnswer={canScan || role === 'descifrator'} />
       )}
       {current !== undefined && stopped && scanned &&
         (canPhoto ? (

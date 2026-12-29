@@ -8,14 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build && firebase deploy",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-break-the-snooze \"node --test tests/rules.test.mjs\"",
-    "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-break-the-snooze",
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-tresure-hunt-6a7b6 \"node --test tests/rules.test.mjs\"",
+    "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-tresure-hunt-6a7b6",
     "dev:emulators": "vite --mode emulators",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:unit": "node --test tests/assign.test.mjs",
+    "test:unit": "node --test tests/assign.test.mjs tests/logic.test.mjs",
     "test": "npm run test:unit && npm run test:rules && npm run test:e2e",
-    "test:smoke": "playwright test --config playwright.smoke.config.js"
+    "test:smoke": "playwright test --config playwright.smoke.config.js",
+    "test:stress": "firebase emulators:exec --only firestore,storage --project demo-tresure-hunt-6a7b6 \"node tests/stress.mjs\""
   },
   "dependencies": {
     "firebase": "^13.4.0",

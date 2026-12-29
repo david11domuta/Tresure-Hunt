@@ -10,7 +10,9 @@ rules_version = '2';
 //   users/{uid}                       — maps a device (anonymous user) to a team
 //   teams/{teamId}                    — teamId is the team join code
 //   teams/{teamId}/submissions/{task} — a team's work on each task
-//   teams/{teamId}/checks/{check}     — only writable when the answer is correct (alarm, cipher_<key>)
+//   teams/{teamId}/checks/{check}     — only writable when the answer is correct (alarm_<target>, cipher_<key>)
+//   teams/{teamId}/starts/{alarm}     — when a team first activated an alarm (server time, written once)
+//   teams/{teamId}/tries/{alarm}      — last alarm code tried; a different one only after 30 seconds
 //   teams/{teamId}/qr/{token}         — scanned QR codes
 
 service cloud.firestore {
@@ -140,12 +142,25 @@ service cloud.firestore {
           );
       }
 
+      // A target photo is accepted only after that target's alarm was stopped with the right code.
+      function targetAllowed(slot, check) {
+        return !request.resource.data.get('files', {}).keys().hasAny([slot])
+          || exists(/databases/$(database)/documents/teams/$(teamId)/checks/$(check));
+      }
+
+      function targetsAllowed(taskId) {
+        return taskId != 'obiective'
+          || (targetAllowed('o1', 'alarm_0') && targetAllowed('o2', 'alarm_1')
+            && targetAllowed('o3', 'alarm_2') && targetAllowed('o4', 'alarm_3'));
+      }
+
       match /submissions/{taskId} {
         allow read: if isMember(teamId) || isAdmin();
         allow create: if isAdmin() || (
           isMember(teamId)
           && teamStatus()
           && !request.resource.data.keys().hasAny(reviewFields())
+          && targetsAllowed(taskId)
         );
         allow update: if isAdmin() || (
           isMember(teamId)
@@ -154,6 +169,34 @@ service cloud.firestore {
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reviewFields())
           && keptIfSet('activatedAt')
           && keptIfSet('disarmedAt')
+          && targetsAllowed(taskId)
+        );
+        allow delete: if isAdmin();
+      }
+
+      // ----- alarm start time and code attempts -----
+      match /starts/{alarmId} {
+        allow read: if isMember(teamId) || isAdmin();
+        allow create: if isMember(teamId) && alarmId.matches('alarm_[0-3]')
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow delete: if isAdmin();
+      }
+
+      // One document per alarm, shared by the whole team, so guessing is limited to one code per 30 seconds.
+      // Sending the same code again reveals nothing new, so it is always accepted.
+      match /tries/{alarmId} {
+        function validTry() {
+          return isMember(teamId) && alarmId.matches('alarm_[0-3]')
+            && request.resource.data.keys().hasOnly(['code', 'at'])
+            && request.resource.data.code is string
+            && request.resource.data.at == request.time;
+        }
+        allow read: if isMember(teamId) || isAdmin();
+        allow create: if validTry();
+        allow update: if validTry() && (
+          request.resource.data.code == resource.data.code
+          || request.time > resource.data.at + duration.value(30, 's')
         );
         allow delete: if isAdmin();
       }
@@ -161,16 +204,16 @@ service cloud.firestore {
       // ----- answer checks: the write only succeeds if the answer is right -----
       match /checks/{checkId} {
         allow read: if isMember(teamId) || isAdmin();
-        allow create, update: if (
-          isMember(teamId) && (
-            (checkId.matches('alarm_[0-3]') && request.resource.data.code == secret().alarmCodes[checkId])
-            // one doc per code: checks/cipher_<key>, text must equal the secret answer for that key
-            || (
-              checkId == 'cipher_' + request.resource.data.key
-              && request.resource.data.text == secret().cipherAnswers[request.resource.data.key]
-            )
-          )
-        );
+        // alarm: only the code registered in tries/ can be checked; written once, so the stop time stays
+        allow create: if isMember(teamId) && checkId.matches('alarm_[0-3]')
+          && request.resource.data.keys().hasOnly(['code', 'checkedAt', 'by'])
+          && request.resource.data.checkedAt == request.time
+          && request.resource.data.code == get(/databases/$(database)/documents/teams/$(teamId)/tries/$(checkId)).data.code
+          && request.resource.data.code == secret().alarmCodes[checkId];
+        // cipher: one doc per code, checks/cipher_<key>, text must equal the secret answer for that key
+        allow create, update: if isMember(teamId)
+          && checkId == 'cipher_' + request.resource.data.key
+          && request.resource.data.text == secret().cipherAnswers[request.resource.data.key];
         allow delete: if isAdmin();
       }
 

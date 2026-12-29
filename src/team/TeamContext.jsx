@@ -11,7 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase.js';
-import { randomCode } from '../lib/utils.js';
+import { randomCode, toMillis } from '../lib/utils.js';
 import { memberView, zoneUnlockState } from '../data/zones.js';
 
 const TeamCtx = createContext(null);
@@ -21,8 +21,10 @@ export function TeamProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = loading
   const [teamId, setTeamId] = useState(undefined);
   const [team, setTeam] = useState(undefined); // undefined = loading, null = missing
-  const [submissions, setSubmissions] = useState({});
+  const [submissions, setSubmissions] = useState(null); // null = loading
   const [qrScans, setQrScans] = useState([]);
+  const [alarmStarts, setAlarmStarts] = useState({}); // { alarm_0: ms }
+  const [alarmStops, setAlarmStops] = useState({});
   const [config, setConfig] = useState({});
   const [memberIndex, setMemberIndex] = useState(undefined); // undefined = loading, null = nu a ales
 
@@ -62,8 +64,10 @@ export function TeamProvider({ children }) {
   // Team doc + sub-collections
   useEffect(() => {
     setTeam(teamId ? undefined : null);
-    setSubmissions({});
+    setSubmissions(null);
     setQrScans([]);
+    setAlarmStarts({});
+    setAlarmStops({});
     setMemberIndex(undefined);
     if (!teamId) return;
     const unsubs = [
@@ -75,23 +79,37 @@ export function TeamProvider({ children }) {
         setSubmissions(map);
       }),
       listenWithRetry(collection(db, 'teams', teamId, 'qr'), (qs) => setQrScans(qs.docs.map((d) => ({ id: d.id, ...d.data() })))),
+      listenWithRetry(collection(db, 'teams', teamId, 'starts'), (qs) =>
+        setAlarmStarts(Object.fromEntries(qs.docs.map((d) => [d.id, toMillis(d.data({ serverTimestamps: 'estimate' }).at)])))
+      ),
+      // only server-confirmed checks: a wrong code is visible locally until the rules reject it
+      listenWithRetry(
+        collection(db, 'teams', teamId, 'checks'),
+        (qs) =>
+          setAlarmStops(
+            Object.fromEntries(qs.docs.filter((d) => !d.metadata.hasPendingWrites).map((d) => [d.id, toMillis(d.data().checkedAt)]))
+          ),
+        { includeMetadataChanges: true }
+      ),
     ];
     return () => unsubs.forEach((u) => u());
   }, [teamId, user]);
 
   const value = useMemo(() => {
-    const loading = user === undefined || (user && teamId === undefined) || (teamId && (team === undefined || (team && (team.id !== teamId || memberIndex === undefined))));
+    const loading = user === undefined || (user && teamId === undefined) || (teamId && (team === undefined || (team && (team.id !== teamId || memberIndex === undefined || submissions === null))));
     // imediat după deconectare `team` mai ține o clipă echipa veche
     const current = team && team.id === teamId ? team : null;
     return {
       user,
       teamId: current ? teamId : null,
       team: current,
-      submissions,
+      submissions: submissions || {},
       qrScans,
+      alarmStarts,
+      alarmStops,
       config,
       loading,
-      unlocked: zoneUnlockState(team, submissions, config),
+      unlocked: zoneUnlockState(team, submissions || {}, config),
       registerTeam,
       joinTeam,
       leaveTeam,
@@ -99,18 +117,18 @@ export function TeamProvider({ children }) {
       view: memberView(team, memberIndex),
       claimMember: (index) => claimMember(teamId, index),
     };
-  }, [user, teamId, team, submissions, qrScans, config, memberIndex]);
+  }, [user, teamId, team, submissions, qrScans, alarmStarts, alarmStops, config, memberIndex]);
 
   return <TeamCtx.Provider value={value}>{children}</TeamCtx.Provider>;
 }
 
 /** onSnapshot that re-subscribes after an error (a Firestore listener stops for good once it errors). */
-function listenWithRetry(target, onNext, delayMs = 2000) {
+function listenWithRetry(target, onNext, options = {}, delayMs = 2000) {
   let unsub = () => {};
   let timer = null;
   let stopped = false;
   const start = () => {
-    unsub = onSnapshot(target, onNext, (err) => {
+    unsub = onSnapshot(target, options, onNext, (err) => {
       console.warn('Listener error, retrying:', err?.code);
       if (!stopped) timer = setTimeout(start, delayMs);
     });

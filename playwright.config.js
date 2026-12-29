@@ -25,7 +25,7 @@ export default defineConfig({
   projects: [{ name: 'mobile-chrome', use: { ...devices['Pixel 7'] } }],
   webServer: [
     {
-      command: 'firebase emulators:start --only auth,firestore,storage --project demo-break-the-snooze',
+      command: 'firebase emulators:start --only auth,firestore,storage --project demo-tresure-hunt-6a7b6',
       port: 9199,
       timeout: 120_000,
       reuseExistingServer: true,
