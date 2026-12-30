@@ -4,7 +4,7 @@ import { MAP_CENTER, TARGETS } from '../data/map.js';
 
 const FOG = 1; // opacitatea ceții
 const TARGET_VISIBLE = 0.3; // cât se vede din hartă la ținte (0 = nimic, 1 = tot)
-const TARGET_LIGHT_M = 60; // raza zonei luminate, în metri
+const TARGET_LIGHT_M = 90; // raza zonei luminate, în metri
 const REVEAL_M = 35; // raza descoperită în jurul navigatorului, în metri
 
 /** Harta cu "ceață". setPoints = locurile descoperite, setFog = pornește/oprește ceața. */
